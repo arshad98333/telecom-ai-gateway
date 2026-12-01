@@ -235,7 +235,7 @@ async def test_the_pending_queue_is_oldest_first_so_nothing_waits_forever(store:
         builders.approval(request_id="APR-done", state=ApprovalState.APPROVED)
     )
 
-    found, total = await store.approvals.list_pending(TENANT, limit=10)
+    found, total = await store.approvals.list_pending(TENANT, now=NOW, limit=10)
 
     assert [r.request_id for r in found] == ["APR-2", "APR-1", "APR-0"]
     assert total == 3
@@ -284,7 +284,7 @@ async def test_only_the_first_of_two_simultaneous_decisions_wins(store: Any) -> 
 
     assert first is not None
     assert second is None, "a decided request must not be decidable again"
-    stored = await store.approvals.get(TENANT, "APR-0001")
+    stored = await store.approvals.get(TENANT, "APR-0001", now=NOW)
     assert stored is not None
     assert stored.state is ApprovalState.APPROVED
 
@@ -309,7 +309,7 @@ async def test_deciding_an_unknown_request_returns_none(store: Any) -> None:
 async def test_the_evidence_the_requester_saw_is_stored_with_the_request(store: Any) -> None:
     await store.approvals.insert(builders.approval())
 
-    found = await store.approvals.get(TENANT, "APR-0001")
+    found = await store.approvals.get(TENANT, "APR-0001", now=NOW)
 
     assert found is not None
     assert found.evidence["invoice_id"] == "INV-2026-08"

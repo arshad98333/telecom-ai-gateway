@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+from datetime import timedelta
 from typing import Any
 
 import httpx
@@ -149,7 +150,7 @@ async def test_a_callback_is_cancellable_until_shortly_before_it_happens(
         headers={**seeded.headers(), **key("idem-callback-0002")},
         json={
             "cx_id": CUSTOMER,
-            "preferred_date": "2026-12-01T10:00:00+00:00",
+            "preferred_date": (seeded.clock.now() + timedelta(days=1)).isoformat(),
             "window": "morning",
             "reason": "Discuss the bill",
         },

@@ -67,7 +67,7 @@ mcp/                    Cursor / Claude JSON
 scripts/                setup, local profile, Azure deploy
 docs/                   this tree
 e2e/                    contract tests
-testsprite/             external suite
+e2e/                    cross-service integration and domain evaluation
 ```
 
 ## Staging

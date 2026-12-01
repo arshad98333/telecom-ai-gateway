@@ -34,7 +34,7 @@ from telecom_middleware.repositories.mongo.network import MongoNetworkRepository
 from telecom_middleware.repositories.mongo.outbox import MongoOutboxRepository
 from telecom_middleware.repositories.mongo.tickets import MongoTicketRepository
 from telecom_middleware.repositories.schema import OUTBOX, STREAM_TOKENS, apply_schema
-from telecom_middleware.repositories.session import reset_session, set_session
+from telecom_middleware.repositories.session import current_session, reset_session, set_session
 
 WATCHER_NAME = "outbox-relay"
 
@@ -95,6 +95,12 @@ class MongoStore:
             raise StoreUnavailableError("database did not answer") from exc
 
     @asynccontextmanager
+    async def idempotent_transaction(self) -> AsyncIterator[None]:
+        """Include the replay record in the durable domain transaction."""
+        async with self.transaction():
+            yield
+
+    @asynccontextmanager
     async def transaction(self) -> AsyncIterator[None]:
         """Run a block so its writes commit together, or not at all.
 
@@ -103,6 +109,9 @@ class MongoStore:
         replica set, which is also what makes change streams available - the two
         requirements are the same requirement.
         """
+        if current_session() is not None:
+            yield
+            return
         async with await self._client.start_session() as session:
             token = set_session(session)
             try:

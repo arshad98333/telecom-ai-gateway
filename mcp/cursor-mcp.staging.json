@@ -1,7 +1,8 @@
 {
   "mcpServers": {
     "telecom-mcp-staging": {
-      "url": "https://telecom-mcp-staging.calmfield-7654c7b3.uaenorth.azurecontainerapps.io/mcp/"
+      "url": "https://telecom-mcp-staging.calmfield-7654c7b3.uaenorth.azurecontainerapps.io/mcp/",
+      "headers": { "Authorization": "Bearer REPLACE_WITH_SHORT_LIVED_DEMO_TOKEN" }
     }
   }
 }

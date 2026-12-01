@@ -36,7 +36,9 @@ param keyVaultName string
 param revisionSuffix string
 
 // --- Application configuration. Nothing here is secret. --------------------------
-param backendBaseUrl string
+param backendBaseUrl string = ''
+@description('Optional middleware image digest. When set, deploy the private middleware alongside the gateway.')
+param middlewareImage string = ''
 param jwksUrl string
 param jwtIssuer string
 param jwtAudience string
@@ -67,9 +69,9 @@ param guardrailRateLimitPerMinute int = (environmentName == 'production') ? 120 
 @minValue(1)
 param guardrailWriteActionsPerCase int = 5
 
-@description('Scale floor. Production keeps one warm; staging may scale to zero.')
+@description('Keep one warm replica in both environments.')
 @minValue(0)
-param minReplicas int = (environmentName == 'production') ? 1 : 0
+param minReplicas int = 1
 
 @minValue(1)
 param maxReplicas int = 10
@@ -91,21 +93,13 @@ resource identity 'Microsoft.ManagedIdentity/userAssignedIdentities@2023-01-31' 
   tags: tags
 }
 
-resource registry 'Microsoft.ContainerRegistry/registries@2023-07-01' existing = {
-  name: last(split(registryResourceId, '/'))
-}
-
-// AcrPull, scoped to the one registry.
-resource acrPull 'Microsoft.Authorization/roleAssignments@2022-04-01' = {
-  scope: registry
-  name: guid(registryResourceId, identity.id, 'AcrPull')
-  properties: {
+// The shared registry can live outside the application's resource group.
+module acrPull 'registry-access.bicep' = {
+  scope: resourceGroup(split(registryResourceId, '/')[2], split(registryResourceId, '/')[4])
+  name: '${prefix}-registry-access'
+  params: {
+    registryName: last(split(registryResourceId, '/'))
     principalId: identity.properties.principalId
-    principalType: 'ServicePrincipal'
-    roleDefinitionId: subscriptionResourceId(
-      'Microsoft.Authorization/roleDefinitions',
-      '7f951dda-4ed3-4680-a7ca-43fe172d538d' // AcrPull
-    )
   }
 }
 
@@ -154,6 +148,23 @@ resource managedEnvironment 'Microsoft.App/managedEnvironments@2024-03-01' = {
   }
 }
 
+module middleware 'middleware.bicep' = if (!empty(middlewareImage)) {
+  name: '${prefix}-middleware'
+  params: {
+    environmentName: environmentName
+    image: middlewareImage
+    revisionSuffix: revisionSuffix
+    registryServer: registryServer
+    keyVaultName: keyVaultName
+    jwksUrl: jwksUrl
+    jwtIssuer: jwtIssuer
+    jwtAudience: jwtAudience
+    claimNamespace: claimNamespace
+    allowedServiceClientIds: serviceClientId
+  }
+  dependsOn: [managedEnvironment, identity, acrPull, vaultReader]
+}
+
 // --- The application ------------------------------------------------------------------
 resource app 'Microsoft.App/containerApps@2024-03-01' = {
   name: prefix
@@ -167,12 +178,13 @@ resource app 'Microsoft.App/containerApps@2024-03-01' = {
   properties: {
     managedEnvironmentId: managedEnvironment.id
     configuration: {
-      activeRevisionsMode: 'Single'
+      activeRevisionsMode: 'Multiple'
       ingress: {
         external: true
         targetPort: 8080
         transport: 'auto'
         allowInsecure: false
+        traffic: [{ latestRevision: true, weight: 100 }]
         // The MCP transport is a long-lived POST; the default 30s is not enough.
         stickySessions: { affinity: 'none' }
       }
@@ -218,13 +230,13 @@ resource app 'Microsoft.App/containerApps@2024-03-01' = {
           env: [
             // Production, so the settings validator refuses the local verifier, the
             // fake backend, an in-memory idempotency store and a pasted credential.
-            { name: 'TELECOM_MCP_ENV', value: 'production' }
+            { name: 'TELECOM_MCP_ENV', value: environmentName }
             { name: 'TELECOM_MCP_LOG_LEVEL', value: logLevel }
             { name: 'TELECOM_MCP_HTTP_HOST', value: '0.0.0.0' }
             { name: 'TELECOM_MCP_HTTP_PORT', value: '8080' }
 
             { name: 'TELECOM_MCP_BACKEND', value: 'http' }
-            { name: 'TELECOM_MCP_BACKEND_BASE_URL', value: backendBaseUrl }
+            { name: 'TELECOM_MCP_BACKEND_BASE_URL', value: empty(middlewareImage) ? backendBaseUrl : middleware!.outputs.backendBaseUrl }
             { name: 'TELECOM_MCP_BACKEND_API_KEY', secretRef: 'backend-api-key' }
 
             { name: 'TELECOM_MCP_IDENTITY_VERIFIER', value: 'jwks' }

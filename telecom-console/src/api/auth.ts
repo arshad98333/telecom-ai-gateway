@@ -1,4 +1,4 @@
-const STORAGE_KEY = "telecom_console_token";
+let activeToken: string | undefined;
 const ROLE_KEY = "telecom_console_role";
 
 export type DevRole =
@@ -8,11 +8,12 @@ export type DevRole =
   | "admin_security";
 
 export function getStoredToken(): string {
-  return localStorage.getItem(STORAGE_KEY) ?? import.meta.env.VITE_DEV_TOKEN ?? "";
+  return activeToken ??
+    (import.meta.env.DEV ? import.meta.env.VITE_DEV_TOKEN ?? "" : "");
 }
 
 export function setStoredToken(token: string): void {
-  localStorage.setItem(STORAGE_KEY, token);
+  activeToken = token;
 }
 
 export function getStoredRole(): DevRole {

@@ -73,7 +73,9 @@ jobs:
       # reports healthy only once a primary has been elected. Reusing it means CI and a
       # laptop stand up the same thing, rather than two definitions that drift.
       - name: Start the replica set
-        run: docker compose up -d --wait --wait-timeout 180 mongo
+        run: |
+          python scripts/local_env.py --compose-only
+          docker compose up -d --wait --wait-timeout 180 mongo
 
       - name: Show what we are testing against
         run: |

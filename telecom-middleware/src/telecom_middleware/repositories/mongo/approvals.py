@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from datetime import UTC, datetime
 from typing import Any
 
 from pymongo import ReturnDocument
@@ -13,19 +14,32 @@ class MongoApprovalRepository:
     def __init__(self, database: Any) -> None:
         self._collection = database[APPROVAL_REQUESTS.name]
 
-    async def get(self, tenant_id: str, request_id: str) -> ApprovalRequest | None:
+    async def get(
+        self, tenant_id: str, request_id: str, *, now: datetime | None = None
+    ) -> ApprovalRequest | None:
         found = await self._collection.find_one(
             {"tenant_id": tenant_id, "request_id": request_id}, projection=NO_ID
         )
-        return ApprovalRequest.model_validate(found) if found else None
+        request = ApprovalRequest.model_validate(found) if found else None
+        if (
+            request
+            and request.state is ApprovalState.PENDING
+            and request.expires_at <= (now or datetime.now(UTC))
+        ):
+            return request.model_copy(update={"state": ApprovalState.EXPIRED})
+        return request
 
     async def insert(self, request: ApprovalRequest) -> None:
         await self._collection.insert_one(document(request), **session_kwargs())
 
     async def list_pending(
-        self, tenant_id: str, *, limit: int
+        self, tenant_id: str, *, limit: int, now: datetime | None = None
     ) -> tuple[list[ApprovalRequest], int]:
-        query = {"tenant_id": tenant_id, "state": ApprovalState.PENDING.value}
+        query = {
+            "tenant_id": tenant_id,
+            "state": ApprovalState.PENDING.value,
+            "expires_at": {"$gt": now or datetime.now(UTC)},
+        }
         total = await self._collection.count_documents(query)
         cursor = self._collection.find(query, projection=NO_ID).sort("created_at", 1).limit(limit)
         return [ApprovalRequest.model_validate(row) async for row in cursor], total
@@ -40,6 +54,7 @@ class MongoApprovalRepository:
                 "tenant_id": tenant_id,
                 "request_id": request_id,
                 "state": ApprovalState.PENDING.value,
+                "expires_at": {"$gt": decision["decided_at"]},
             },
             {"$set": {"state": state.value, "decision": decision}},
             projection=NO_ID,

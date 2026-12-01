@@ -94,7 +94,11 @@ def apply_profile(path: pathlib.Path, profile: dict[str, str]) -> None:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.parse_args()
+    parser.add_argument("--compose-only", action="store_true")
+    args = parser.parse_args()
+    if args.compose_only:
+        ensure_compose_env()
+        return 0
 
     missing = [p for p in (MCP_ENV, MW_ENV) if not p.exists()]
     if missing:
@@ -106,12 +110,23 @@ def main() -> int:
     apply_profile(MCP_ENV, MCP_PROFILE)
     apply_profile(MW_ENV, MW_PROFILE)
     ensure_shared_secret()
+    ensure_compose_env(read_key(MCP_ENV, "TELECOM_MCP_LOCAL_VERIFIER_SECRET"))
 
     print("Local development profile applied.")
     print("  telecom-mcp:          local verifier, fake backend (built-in demo data)")
     print("  telecom-middleware:   local verifier, in-memory store")
     print("  Auth0 is not used. Identity on a laptop is the local verifier.")
     return 0
+
+
+def ensure_compose_env(verifier_secret: str | None = None) -> None:
+    compose_env = ROOT / ".env"
+    compose_env.touch(exist_ok=True)
+    for key, supplied in [("TELECOM_LOCAL_VERIFIER_SECRET", verifier_secret),
+                           ("TELECOM_LOCAL_SERVICE_SECRET", None)]:
+        existing = read_key(compose_env, key)
+        value = supplied or (existing if existing and len(existing) >= 32 else secrets.token_urlsafe(48))
+        write_key(compose_env, key, value)
 
 
 if __name__ == "__main__":

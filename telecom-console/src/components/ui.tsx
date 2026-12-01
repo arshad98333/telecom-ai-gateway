@@ -1,5 +1,34 @@
 import { motion } from "framer-motion";
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
+
+export function CopyBlock({ label = "Configuration", text }: { label?: string; text: string }) {
+  const [message, setMessage] = useState("");
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(text);
+      setMessage("Copied");
+    } catch {
+      setMessage("Copy unavailable. Select the text below to copy it.");
+    }
+  }
+  return <div className="rounded-xl border border-slate-700 p-4">
+    <div className="flex items-center justify-between gap-3">
+      <span className="text-sm text-slate-300">{label}</span>
+      <button type="button" onClick={() => void copy()} className="rounded border border-slate-600 px-3 py-1 text-sm text-white">Copy</button>
+    </div>
+    <pre className="mt-3 overflow-auto text-xs text-slate-300"><code>{text}</code></pre>
+    <span role="status" className="text-xs text-slate-400">{message}</span>
+  </div>;
+}
+
+export function StepCard({ step, title, done, children }: {
+  step: number; title: string; done?: boolean; children: ReactNode;
+}) {
+  return <section className="rounded-xl border border-slate-700 p-5">
+    <h3 className="mb-3 font-semibold text-white">{step}. {title}{done ? " — ready" : ""}</h3>
+    <div className="text-sm text-slate-300">{children}</div>
+  </section>;
+}
 
 type Props = {
   label: string;

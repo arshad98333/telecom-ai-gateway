@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Promote one branch to the next, as a fast-forward, through a pull request.
 #
-#   ./scripts/promote.sh Arshad staging
+#   ./scripts/promote.sh development staging
 #   ./scripts/promote.sh staging production
 #
 # A fast-forward is the whole point. If the promotion needs a merge commit, production
@@ -14,9 +14,9 @@ from="${1:?usage: promote.sh <from-branch> <to-branch>}"
 to="${2:?usage: promote.sh <from-branch> <to-branch>}"
 
 case "$from:$to" in
-  Arshad:staging|staging:production) ;;
+  development:staging|staging:production) ;;
   *)
-    echo "error: the only promotions are Arshad -> staging and staging -> production" >&2
+    echo "error: the only promotions are development -> staging and staging -> production" >&2
     exit 2
     ;;
 esac

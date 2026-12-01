@@ -27,8 +27,7 @@ UV ?= uv
         up down logs docker-mongo docker-middleware docker-mcp \
         run-middleware run-mcp token health client-tools client-call \
         console-dev console-build console-docker \
-        testable testsprite-preflight testsprite-setup testsprite-create testsprite-smoke \
-        stamp validate adr
+        evaluate adr
 
 # --- the fan-out ---------------------------------------------------------------------
 # One recipe, one meaning. $(1) is the target to run in each service.
@@ -189,32 +188,9 @@ console-build: ## Build the console for production
 console-docker: ## Console nginx image only (needs middleware + tools running)
 	cd "$(CURDIR)" && docker compose up -d console
 
-# --- external testing ------------------------------------------------------------------
-testable: ## Bring both services up in the external-test profile and mint a token
-	cd "$(CURDIR)" && $(PYTHON) testsprite/start_testable.py
-
-testsprite-preflight: ## Is the TestSprite CLI installed and authenticated
-	cd "$(CURDIR)" && $(PYTHON) testsprite/run_testsprite.py preflight
-
-testsprite-setup: ## Create both TestSprite projects (needs MCP_URL and MIDDLEWARE_URL)
-	@test -n "$(MCP_URL)" || { echo "set MCP_URL=https://..."; exit 2; }
-	@test -n "$(MIDDLEWARE_URL)" || { echo "set MIDDLEWARE_URL=https://..."; exit 2; }
-	cd "$(CURDIR)" && $(PYTHON) testsprite/run_testsprite.py setup \
-		--mcp-url "$(MCP_URL)" --middleware-url "$(MIDDLEWARE_URL)"
-
-testsprite-create: ## Upload the test files (add FROM_BUILD=1 for the stamped copies)
-	cd "$(CURDIR)" && $(PYTHON) testsprite/run_testsprite.py create $(if $(FROM_BUILD),--from-build,)
-
-testsprite-smoke: ## Run three tests, not eighteen
-	cd "$(CURDIR)" && $(PYTHON) testsprite/run_testsprite.py smoke
-
-stamp: ## Resolve TARGET_URL to a literal in build/, for a TestSprite upload only
-	@test -n "$(MCP_URL)" || { echo "set MCP_URL=https://..."; exit 2; }
-	@test -n "$(MIDDLEWARE_URL)" || { echo "set MIDDLEWARE_URL=https://..."; exit 2; }
-	cd "$(CURDIR)/testsprite" && $(PYTHON) stamp_target_url.py "$(MCP_URL)" "$(MIDDLEWARE_URL)"
-
-validate: ## Dry-run the TestSprite suites locally, before spending a credit
-	cd "$(CURDIR)/testsprite" && $(UV) run --project ../e2e python validate_locally.py
+# --- evaluations ---
+evaluate: ## Run the telecom contract scorecard
+	cd "$(CURDIR)/telecom-mcp" && $(UV) run python -m telecom_mcp.evaluations --output ../artifacts/telecom-evaluation.json
 
 # --- documentation ------------------------------------------------------------------------
 adr: ## Print the command that starts the next architecture decision record

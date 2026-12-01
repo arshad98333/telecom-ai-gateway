@@ -1,0 +1,88 @@
+name: portfolio-demo
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: portfolio-demo
+  cancel-in-progress: false
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v6
+      - uses: astral-sh/setup-uv@20cfd1bf945f4377ade1205e4dbc17946fc9a30d # v10.0.1
+      - run: uv sync --all-extras --frozen --python 3.12
+        working-directory: telecom-mcp
+      - run: uv run --all-extras pytest
+        working-directory: telecom-mcp
+      - run: uv run --python 3.12 pytest
+        working-directory: e2e
+      - run: uv run python -m telecom_mcp.evaluations --output ../artifacts/telecom-evaluation.json
+        working-directory: e2e
+      - uses: actions/upload-artifact@v7
+        with:
+          name: portfolio-evaluations
+          path: artifacts/telecom-evaluation.json
+  deploy:
+    needs: verify
+    runs-on: ubuntu-24.04
+    environment: demo
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v6
+      - uses: azure/login@v2
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+      - run: az acr login --name '${{ vars.REGISTRY_NAME }}'
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/build-push-action@v6
+        id: image
+        with:
+          context: telecom-mcp
+          push: true
+          tags: ${{ vars.REGISTRY_SERVER }}/telecom-mcp-tools:demo-${{ github.sha }}
+          provenance: mode=max
+          sbom: true
+          labels: |
+            org.opencontainers.image.revision=${{ github.sha }}
+            org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+      - name: Deploy synthetic-only portfolio revision
+        id: deploy
+        env:
+          IMAGE: ${{ vars.REGISTRY_SERVER }}/telecom-mcp-tools@${{ steps.image.outputs.digest }}
+          APP_NAME: ${{ vars.APP_NAME }}
+          RESOURCE_GROUP: ${{ vars.RESOURCE_GROUP }}
+        run: |
+          set -euo pipefail
+          previous=$(az containerapp show -g "$RESOURCE_GROUP" -n "$APP_NAME" --query properties.latestReadyRevisionName -o tsv)
+          echo "previous=$previous" >> "$GITHUB_OUTPUT"
+          az containerapp update -g "$RESOURCE_GROUP" -n "$APP_NAME" \
+            --image "$IMAGE" --revision-suffix "demo-${GITHUB_SHA:0:10}-${GITHUB_RUN_NUMBER}-${GITHUB_RUN_ATTEMPT}" \
+            --min-replicas 1 --max-replicas 1 \
+            --replace-env-vars TELECOM_MCP_ENV=demo TELECOM_MCP_BACKEND=fake \
+              TELECOM_MCP_HTTP_HOST=0.0.0.0 TELECOM_MCP_HTTP_PORT=8080 \
+              TELECOM_MCP_IDENTITY_VERIFIER=local \
+              TELECOM_MCP_LOCAL_VERIFIER_SECRET=secretref:demo-signing-key \
+              TELECOM_MCP_JWT_AUDIENCE=telecom-portfolio-demo \
+              TELECOM_MCP_IDEMPOTENCY_STORE=memory TELECOM_MCP_IDEMPOTENCY_TTL_S=3600 \
+              TELECOM_MCP_GUARDRAILS_ENABLED=true TELECOM_MCP_GUARDRAIL_WRITE_ACTIONS_PER_CASE=50 \
+              TELECOM_MCP_GUARDRAIL_ACTION_BUDGET_WINDOW_S=60 \
+              TELECOM_MCP_LOG_LEVEL=INFO \
+            --output none
+          az containerapp ingress traffic set -g "$RESOURCE_GROUP" -n "$APP_NAME" --revision-weight latest=100 --output none
+          echo "Image: $IMAGE" >> "$GITHUB_STEP_SUMMARY"
+          echo "Commit: $GITHUB_SHA" >> "$GITHUB_STEP_SUMMARY"
+      - name: Verify live authentication, billing and domain evaluations
+        run: python scripts/verify_deployment.py '${{ vars.APPLICATION_URL }}' --demo
+      - name: Roll back to the previously ready revision
+        if: failure() && steps.deploy.outputs.previous != ''
+        env:
+          PREVIOUS: ${{ steps.deploy.outputs.previous }}
+        run: |
+          az containerapp revision activate -g '${{ vars.RESOURCE_GROUP }}' -n '${{ vars.APP_NAME }}' --revision "$PREVIOUS"
+          az containerapp ingress traffic set -g '${{ vars.RESOURCE_GROUP }}' -n '${{ vars.APP_NAME }}' --revision-weight "$PREVIOUS=100"

@@ -27,7 +27,7 @@ from telecom_mcp.domain.errors import ConfigurationError
 from telecom_mcp.guardrails.policy import GuardrailPolicy
 from telecom_mcp.observability.tracing import Exporter, TracingConfig
 
-Environment = Literal["local", "staging", "production"]
+Environment = Literal["local", "demo", "staging", "production"]
 BackendKind = Literal["fake", "http"]
 VerifierKind = Literal["local", "jwks"]
 ServiceIdentitySource = Literal["static", "client_credentials"]
@@ -225,8 +225,19 @@ class Settings(BaseSettings):
         if missing:
             raise ValueError("missing required configuration:\n  - " + "\n  - ".join(missing))
 
-        # Production must not run on the developer conveniences.
-        if self.env == "production":
+        # The public portfolio demo can only operate on bundled synthetic fixtures.
+        if self.env == "demo":
+            if (
+                self.backend != "fake"
+                or self.identity_verifier != "local"
+                or self.idempotency_store != "memory"
+            ):
+                raise ValueError("demo requires fake backend, local verifier and memory store")
+            if not self.guardrails_enabled or not self.guardrail_output_secret_scan:
+                raise ValueError("demo requires guardrails and output secret scanning")
+
+        # Shared environments must not run on the developer conveniences.
+        if self.env in {"staging", "production"}:
             unsafe: list[str] = []
             if self.backend != "http":
                 unsafe.append("TELECOM_MCP_BACKEND must be 'http' in production")

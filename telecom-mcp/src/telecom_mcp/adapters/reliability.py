@@ -116,6 +116,10 @@ class CircuitBreaker:
         if self._failures >= self._threshold:
             self._opened_at = self._clock.monotonic()
 
+    def on_abandoned(self) -> None:
+        """Allow another probe without treating a refusal as backend recovery."""
+        self._half_open_in_flight = False
+
 
 async def call_with_reliability(
     operation: Callable[[], Awaitable[T]],
@@ -162,7 +166,11 @@ async def call_with_reliability(
         except TelecomMCPError:
             # Not retryable: a refusal or a malformed response. Repeating it is waste.
             if breaker is not None:
-                breaker.on_success()
+                breaker.on_abandoned()
+            raise
+        except BaseException:
+            if breaker is not None:
+                breaker.on_abandoned()
             raise
         else:
             if breaker is not None:

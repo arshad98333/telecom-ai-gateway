@@ -44,14 +44,21 @@ class ActionBudget:
         self._clock = clock
         self._max_tracked = max_tracked
         self._lock = threading.Lock()
-        self._spent: OrderedDict[str, deque[float]] = OrderedDict()
+        self._spent: OrderedDict[str, deque[tuple[float, str | None]]] = OrderedDict()
 
     @property
     def tracked(self) -> int:
         with self._lock:
             return len(self._spent)
 
-    def check(self, spec: ToolSpec, *, case_id: str | None, subject: str) -> GuardrailDecision:
+    def check(
+        self,
+        spec: ToolSpec,
+        *,
+        case_id: str | None,
+        subject: str,
+        reservation_id: str | None = None,
+    ) -> GuardrailDecision:
         """Reserve one action, or refuse. Reads never spend."""
         if not self._policy.enabled or not counts_against_budget(spec):
             return ALLOWED
@@ -70,7 +77,7 @@ class ActionBudget:
                 self._prune_table()
             else:
                 self._spent.move_to_end(key)
-            while spent and spent[0] < cutoff:
+            while spent and spent[0][0] < cutoff:
                 spent.popleft()
 
             if len(spent) >= self._policy.write_actions_per_case:
@@ -81,10 +88,17 @@ class ActionBudget:
                     f"{self._policy.action_budget_window_s:g}s, limit "
                     f"{self._policy.write_actions_per_case}",
                 )
-            spent.append(now)
+            spent.append((now, reservation_id))
             return ALLOWED
 
-    def release(self, spec: ToolSpec, *, case_id: str | None, subject: str) -> None:
+    def release(
+        self,
+        spec: ToolSpec,
+        *,
+        case_id: str | None,
+        subject: str,
+        reservation_id: str | None = None,
+    ) -> None:
         """Give back the most recent reservation when the action did not happen.
 
         Called when the backend refused, so a downstream outage does not quietly burn
@@ -95,8 +109,13 @@ class ActionBudget:
         key = case_id or f"subject:{subject}"
         with self._lock:
             spent = self._spent.get(key)
-            if spent:
+            if spent and reservation_id is None:
                 spent.pop()
+            elif spent:
+                for entry in spent:
+                    if entry[1] == reservation_id:
+                        spent.remove(entry)
+                        break
 
     def _prune_table(self) -> None:
         """Caller holds the lock."""

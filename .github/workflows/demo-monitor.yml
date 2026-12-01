@@ -1,0 +1,15 @@
+name: portfolio-uptime
+on:
+  schedule:
+    - cron: '23 * * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-24.04
+    environment: demo
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+      - run: python scripts/verify_deployment.py '${{ vars.APPLICATION_URL }}' --demo

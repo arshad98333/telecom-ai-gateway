@@ -1,0 +1,60 @@
+import httpx
+import pytest
+
+from telecom_mcp.api.http_app import build_http_app
+from telecom_mcp.api.server import TelecomMCPServer
+from telecom_mcp.api.tokens import ContextTokenSource
+from telecom_mcp.evaluations.runner import evaluate
+from tests.factory import build_test_application
+from tests.fakes import SequentialIds
+
+
+async def test_telecom_evaluations_pass_with_evidence() -> None:
+    report = await evaluate()
+    assert report["passed"] == report["total"] == 12
+    assert report["tool_coverage"] == 8
+    assert report["domains"]["privacy"]["passed"] == 2
+    assert report["p95_ms"] >= 0
+
+
+async def test_demo_requires_identity_and_exposes_only_synthetic_summary() -> None:
+    harness = build_test_application(TELECOM_MCP_ENV="demo")
+    server = TelecomMCPServer(
+        harness.app, tokens=ContextTokenSource(), id_generator=SequentialIds()
+    )
+    app = build_http_app(harness.app, server)
+    async with (
+        app.router.lifespan_context(app),
+        httpx.AsyncClient(
+            transport=httpx.ASGITransport(app=app), base_url="http://testserver"
+        ) as client,
+    ):
+        assert (await client.get("/")).status_code == 200
+        assert (await client.get("/demo.js")).status_code == 200
+        for header in [{}, {"Authorization": "Bearer x.y.z"}]:
+            assert (await client.post("/mcp/", headers=header, json={})).status_code == 401
+            assert (await client.get("/metrics", headers=header)).status_code == 401
+        session = (await client.post("/demo/session")).json()
+        headers = {
+            "Authorization": f"Bearer {session['access_token']}",
+            "Accept": "application/json, text/event-stream",
+        }
+        result = await client.post(
+            "/mcp/", headers=headers, json={"jsonrpc": "2.0", "id": 1, "method": "tools/list"}
+        )
+        assert len(result.json()["result"]["tools"]) == 8
+        assert (await client.get("/kpi", headers=headers)).status_code == 403
+        summary = (await client.get("/demo/kpis")).json()
+        assert summary["data"] == "synthetic" and summary["success_rate"] is None
+        report = (await client.post("/demo/evaluations")).json()
+        assert report["passed"] == 12
+        cached = (await client.post("/demo/evaluations")).json()
+        assert cached["generated_at"] == report["generated_at"]
+
+
+@pytest.mark.parametrize("env", ["staging", "production"])
+async def test_shared_environment_rejects_developer_settings(env: str) -> None:
+    from telecom_mcp.domain.errors import ConfigurationError
+
+    with pytest.raises(ConfigurationError):
+        build_test_application(TELECOM_MCP_ENV=env)

@@ -1,0 +1,19 @@
+name: scheduled-security
+on:
+  schedule:
+    - cron: '17 6 * * 1'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v6
+      - uses: astral-sh/setup-uv@20cfd1bf945f4377ade1205e4dbc17946fc9a30d # v10.0.1
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+      - run: make audit
+      - run: npm ci && npm audit --audit-level=moderate
+        working-directory: telecom-console

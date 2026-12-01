@@ -1,6 +1,6 @@
 # The same promotion, for a PowerShell terminal in VS Code on Windows.
 #
-#   ./scripts/promote.ps1 Arshad staging
+#   ./scripts/promote.ps1 development staging
 #   ./scripts/promote.ps1 staging production
 #
 # See scripts/promote.sh for why a promotion has to be a fast-forward.
@@ -11,8 +11,8 @@ param(
 
 $ErrorActionPreference = 'Stop'
 
-if (-not ("$From`:$To" -in @('Arshad:staging', 'staging:production'))) {
-  throw "The only promotions are Arshad -> staging and staging -> production."
+if (-not ("$From`:$To" -in @('development:staging', 'staging:production'))) {
+  throw "The only promotions are development -> staging and staging -> production."
 }
 
 git fetch --prune origin $From $To

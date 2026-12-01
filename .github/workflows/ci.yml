@@ -1,8 +1,7 @@
 name: ci
 
 # GitHub only runs workflows in the repository root, so this is the pipeline for both
-# services. Each service keeps its own .github/ for when it is used standalone; those
-# files do not run from here, which is why this exists rather than duplicating them.
+# services. All executable workflows live at this repository root.
 #
 # Every job calls the same make target a developer runs, so nothing can pass locally
 # and fail here for a reason nobody can reproduce.
@@ -50,6 +49,34 @@ env:
   UV_VERSION: "0.12.3"
 
 jobs:
+  console:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: telecom-console/package-lock.json
+      - run: npm ci
+        working-directory: telecom-console
+      - run: npm run build && npm audit --audit-level=moderate
+        working-directory: telecom-console
+      - run: npx playwright install --with-deps chromium
+        working-directory: telecom-console
+      - run: npm run test:e2e
+        working-directory: telecom-console
+      - run: docker build -t telecom-console:ci telecom-console
+
+  infrastructure:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v6
+      - run: |
+          az bicep build --file telecom-mcp/infra/azure/main.bicep --outfile /tmp/main.json
+          az bicep build --file telecom-mcp/infra/azure/middleware.bicep --outfile /tmp/middleware.json
+          az bicep build --file telecom-mcp/infra/observability/alerts.bicep --outfile /tmp/alerts.json
+          az bicep build --file telecom-mcp/infra/observability/uptime.bicep --outfile /tmp/uptime.json
   check:
     name: ${{ matrix.service }} (py${{ matrix.python }})
     # See the header: skips the duplicate run when the PR is from this repository.
@@ -138,6 +165,13 @@ jobs:
         working-directory: e2e
       - run: uv run pytest
         working-directory: e2e
+      - name: Domain evaluation scorecard
+        run: uv run python -m telecom_mcp.evaluations --output ../artifacts/telecom-evaluation.json
+        working-directory: e2e
+      - uses: actions/upload-artifact@v7
+        with:
+          name: telecom-evaluation
+          path: artifacts/telecom-evaluation.json
 
   security:
     name: security

@@ -193,7 +193,9 @@ async def list_pending(
     principal: Annotated[Principal, Depends(requires(Scope.REFUND_APPROVE))],
     limit: Annotated[int, Query(ge=1, le=MAX_PAGE_SIZE)] = 20,
 ) -> ApprovalsResponse:
-    found, total = await context.store.approvals.list_pending(principal.tenant_id, limit=limit)
+    found, total = await context.store.approvals.list_pending(
+        principal.tenant_id, limit=limit, now=context.clock.now()
+    )
     return ApprovalsResponse(
         approvals=[_to_response(request) for request in found],
         total_count=total,
@@ -209,7 +211,9 @@ async def get_approval(
     context: AppContextDep,
     principal: Annotated[Principal, Depends(requires(Scope.REFUND_APPROVE))],
 ) -> ApprovalResponse:
-    request = await context.store.approvals.get(principal.tenant_id, request_id)
+    request = await context.store.approvals.get(
+        principal.tenant_id, request_id, now=context.clock.now()
+    )
     if request is None:
         raise NotFoundError("no such approval request")
     return _to_response(request)
@@ -227,7 +231,9 @@ async def decide_approval(
     correlation_id: CorrelationIdDep,
     principal: Annotated[Principal, Depends(requires(Scope.REFUND_APPROVE))],
 ) -> ApprovalResponse:
-    request = await context.store.approvals.get(principal.tenant_id, request_id)
+    request = await context.store.approvals.get(
+        principal.tenant_id, request_id, now=context.clock.now()
+    )
     if request is None:
         raise NotFoundError("no such approval request")
 
