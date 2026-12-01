@@ -28,7 +28,9 @@ def demo_routes(application: Application) -> list[Route]:
     evaluated_at = 0.0
 
     async def page(request: Request) -> Response:
-        filename = "docs.html" if request.url.path.rstrip("/") == "/docs" else "demo.html"
+        filename = {"/docs": "docs.html", "/connect": "connect.html"}.get(
+            request.url.path.rstrip("/"), "demo.html"
+        )
         content = files("telecom_mcp.api").joinpath(f"static/{filename}").read_text("utf-8")
         return HTMLResponse(
             content,
@@ -43,16 +45,22 @@ def demo_routes(application: Application) -> list[Route]:
             },
         )
 
-    async def script(_request: Request) -> Response:
-        content = files("telecom_mcp.api").joinpath("static/demo.js").read_text("utf-8")
-        return Response(
-            content, media_type="text/javascript", headers={"X-Content-Type-Options": "nosniff"}
-        )
+    assets = {
+        "/demo.js": "text/javascript",
+        "/site.js": "text/javascript",
+        "/connect.js": "text/javascript",
+        "/docs.css": "text/css",
+        "/site.css": "text/css",
+        "/fraunces.ttf": "font/ttf",
+    }
 
-    async def stylesheet(_request: Request) -> Response:
-        content = files("telecom_mcp.api").joinpath("static/docs.css").read_text("utf-8")
+    async def asset(request: Request) -> Response:
+        # Only explicitly registered filenames can reach this resource loader.
+        content = files("telecom_mcp.api").joinpath(f"static{request.url.path}").read_bytes()
         return Response(
-            content, media_type="text/css", headers={"X-Content-Type-Options": "nosniff"}
+            content,
+            media_type=assets[request.url.path],
+            headers={"X-Content-Type-Options": "nosniff"},
         )
 
     async def model_evaluation(_request: Request) -> Response:
@@ -123,9 +131,10 @@ def demo_routes(application: Application) -> list[Route]:
         Route("/", page),
         Route("/docs", page),
         Route("/docs/", page),
-        Route("/docs.css", stylesheet),
+        Route("/connect", page),
+        Route("/connect/", page),
+        *(Route(path, asset) for path in assets),
         Route("/demo/model-evaluation", model_evaluation),
-        Route("/demo.js", script),
         Route("/demo/session", session, methods=["POST"]),
         Route("/demo/evaluations", evaluations, methods=["POST"]),
         Route("/demo/kpis", kpis),

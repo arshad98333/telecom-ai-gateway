@@ -60,6 +60,8 @@ jobs:
           cache-dependency-path: telecom-console/package-lock.json
       - run: npm ci
         working-directory: telecom-console
+      - name: Portfolio credential lifecycle checks
+        run: node --test scripts/test_portfolio_ui.mjs
       - run: npm run build && npm audit --audit-level=moderate
         working-directory: telecom-console
       - run: npx playwright install --with-deps chromium
