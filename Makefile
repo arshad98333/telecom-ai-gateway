@@ -14,8 +14,8 @@
 
 SHELL := /bin/sh
 
-#: Discovered, not hardcoded, so adding a third service is one directory.
-SERVICES := $(patsubst %/Makefile,%,$(wildcard */Makefile))
+# Python service targets share one interface; the npm console has separate targets.
+SERVICES := telecom-mcp telecom-middleware telecom-mcp-client
 
 PYTHON ?= python
 UV ?= uv
@@ -136,6 +136,7 @@ cov: ## Run tests with each service's coverage gate
 
 audit: ## Fail on known-vulnerable dependencies
 	$(call for_each_service,audit)
+	$(MAKE) -C "$(CURDIR)/telecom-console" audit
 
 build: ## Produce both deployable artifacts
 	$(call for_each_service,build)

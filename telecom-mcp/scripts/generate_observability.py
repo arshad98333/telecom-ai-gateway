@@ -335,7 +335,7 @@ def build_alerts() -> str:
             "          timeAggregation: 'Average'",
             "          metricMeasureColumn: 'value'",
             f"          operator: '{operator}'",
-            f"          threshold: {slo.objective}",
+            f"          threshold: json('{slo.objective}')",
             "          failingPeriods: {",
             "            numberOfEvaluationPeriods: 2",
             "            minFailingPeriodsToAlert: 2",
