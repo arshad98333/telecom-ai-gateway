@@ -16,11 +16,11 @@ keywords = ["mcp", "model-context-protocol", "telecom", "agent", "tools", "auth0
 # filter UI; nothing from this repository is published to an index, so they would be
 # metadata for a shopfront that never sees it.
 dependencies = [
-  "mcp>=1.9,<2",
+  "mcp>=1.30,<2",
   "pydantic>=2.8,<3",
   "pydantic-settings>=2.4,<3",
   "httpx>=0.27,<0.29",
-  "pyjwt[crypto]>=2.9,<3",
+  "pyjwt[crypto]>=2.15,<3",
   "structlog>=24.4,<26",
 ]
 

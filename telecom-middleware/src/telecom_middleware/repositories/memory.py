@@ -15,7 +15,7 @@ import asyncio
 from collections import defaultdict
 from collections.abc import AsyncGenerator, AsyncIterator, Sequence
 from contextlib import asynccontextmanager
-from datetime import datetime, timedelta
+from datetime import UTC, datetime, timedelta
 from typing import Any, Generic, TypeVar
 
 from telecom_middleware.domain.errors import IdempotencyKeyReusedError
@@ -244,17 +244,31 @@ class MemoryApprovalRepository:
         self._lock = lock
         self.items: _Collection[ApprovalRequest] = _Collection()
 
-    async def get(self, tenant_id: str, request_id: str) -> ApprovalRequest | None:
-        return self.items.get(tenant_id, request_id)
+    async def get(
+        self, tenant_id: str, request_id: str, *, now: datetime | None = None
+    ) -> ApprovalRequest | None:
+        request = self.items.get(tenant_id, request_id)
+        if (
+            request
+            and request.state is ApprovalState.PENDING
+            and request.expires_at <= (now or datetime.now(UTC))
+        ):
+            return request.model_copy(update={"state": ApprovalState.EXPIRED})
+        return request
 
     async def insert(self, request: ApprovalRequest) -> None:
         self.items.put(request.tenant_id, request.request_id, request)
 
     async def list_pending(
-        self, tenant_id: str, *, limit: int
+        self, tenant_id: str, *, limit: int, now: datetime | None = None
     ) -> tuple[list[ApprovalRequest], int]:
+        now = now or datetime.now(UTC)
         found = sorted(
-            (r for r in self.items.all_for(tenant_id) if r.state is ApprovalState.PENDING),
+            (
+                r
+                for r in self.items.all_for(tenant_id)
+                if r.state is ApprovalState.PENDING and r.expires_at > now
+            ),
             key=lambda r: r.created_at,
         )
         return found[:limit], len(found)
@@ -266,7 +280,11 @@ class MemoryApprovalRepository:
             existing = self.items.get(tenant_id, request_id)
             # The conditional part: only a request still pending can be decided, so two
             # supervisors deciding at the same instant produce one decision.
-            if existing is None or existing.state is not ApprovalState.PENDING:
+            if (
+                existing is None
+                or existing.state is not ApprovalState.PENDING
+                or existing.expires_at <= decision["decided_at"]
+            ):
                 return None
             decided = existing.model_copy(
                 update={"state": state, "decision": ApprovalDecision.model_validate(decision)}
@@ -413,8 +431,18 @@ class MemoryStore:
         self.outbox = MemoryOutboxRepository(lock)
         self.idempotency = MemoryIdempotencyRepository(lock)
         self._write_lock = asyncio.Lock()
+        self._transaction_owner: asyncio.Task[Any] | None = None
         self._listeners: list[asyncio.Queue[DomainEvent]] = []
         self._healthy = True
+
+    @asynccontextmanager
+    async def idempotent_transaction(self) -> AsyncIterator[None]:
+        """Reservations stay visible to concurrent calls in this non-durable store.
+
+        Domain operations take their own transaction lock. Holding it around the
+        reservation would prevent a duplicate from observing the in-progress key.
+        """
+        yield
 
     @asynccontextmanager
     async def transaction(self) -> AsyncIterator[None]:
@@ -425,8 +453,15 @@ class MemoryStore:
         the reasons this store is refused in production; the contract suite asserts the
         ordering both stores do guarantee, not the durability only one of them has.
         """
-        async with self._write_lock:
+        if self._transaction_owner is asyncio.current_task():
             yield
+            return
+        async with self._write_lock:
+            self._transaction_owner = asyncio.current_task()
+            try:
+                yield
+            finally:
+                self._transaction_owner = None
 
     async def start(self) -> None:
         return None

@@ -52,3 +52,9 @@ handles in logging and guardrail tests, and one idempotency key in the sign-off
 journey test.
 """
 regexes = ['''^(0123456789abcdef0123|abcdef0123456789|idem-journey-0001)$''']
+
+[[allowlists]]
+description = "Synthetic evaluation idempotency identifiers; these are not authentication credentials."
+paths = ['''^telecom-mcp/src/telecom_mcp/evaluations/runner\.py$''']
+regexes = ['''^evaluation-(ticket|refund|callback)-001$''']
+condition = "AND"

@@ -11,6 +11,7 @@ a ticket key cannot be replayed against a refund.
 
 from __future__ import annotations
 
+import asyncio
 import json
 from collections.abc import Awaitable, Callable
 from hashlib import sha256
@@ -29,6 +30,31 @@ def request_fingerprint(payload: dict[str, Any]) -> str:
 
 
 async def idempotent_write(
+    context: AppContext,
+    *,
+    tenant_id: str,
+    scope: str,
+    key: str | None,
+    payload: dict[str, Any],
+    operation: Callable[[], Awaitable[dict[str, Any]]],
+) -> tuple[dict[str, Any], bool]:
+    """Commit the reservation, domain writes and replay result as one transaction.
+
+    A process crash cannot leave a durable in-progress key or a committed write
+    without its replay result. Nested route transactions join this transaction.
+    """
+    async with context.store.idempotent_transaction():
+        return await _idempotent_write(
+            context,
+            tenant_id=tenant_id,
+            scope=scope,
+            key=key,
+            payload=payload,
+            operation=operation,
+        )
+
+
+async def _idempotent_write(
     context: AppContext,
     *,
     tenant_id: str,
@@ -63,11 +89,11 @@ async def idempotent_write(
 
     try:
         result = await operation()
-    except Exception:
+        await context.store.idempotency.complete(tenant_id, scope, key, result)
+    except BaseException:
         # Free the key so a genuine retry can proceed rather than being told forever
         # that a call is in progress.
-        await context.store.idempotency.release(tenant_id, scope, key)
+        await asyncio.shield(context.store.idempotency.release(tenant_id, scope, key))
         raise
 
-    await context.store.idempotency.complete(tenant_id, scope, key, result)
     return result, False

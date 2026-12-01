@@ -28,6 +28,34 @@ from telecom_middleware.repositories.session import current_session, with_sessio
 
 pytestmark = pytest.mark.mongo
 
+
+async def test_idempotent_transaction_rolls_back_domain_and_reservation(
+    mongo_store: MongoStore,
+) -> None:
+    now = datetime.now(UTC)
+    with pytest.raises(RuntimeError):
+        async with mongo_store.idempotent_transaction():
+            assert await mongo_store.idempotency.reserve(
+                TENANT, "test", "crash", "hash", now=now, ttl_s=3600
+            ) == ("new", None)
+            async with mongo_store.transaction():
+                await mongo_store.outbox.add(_event())
+            raise RuntimeError("crash before recording replay result")
+    assert await mongo_store.outbox.fetch_pending(limit=10) == []
+    async with mongo_store.idempotent_transaction():
+        assert await mongo_store.idempotency.reserve(
+            TENANT, "test", "crash", "hash", now=now, ttl_s=3600
+        ) == ("new", None)
+        async with mongo_store.transaction():
+            await mongo_store.outbox.add(_event())
+        await mongo_store.idempotency.complete(TENANT, "test", "crash", {"created": True})
+    async with mongo_store.idempotent_transaction():
+        assert await mongo_store.idempotency.reserve(
+            TENANT, "test", "crash", "hash", now=now, ttl_s=3600
+        ) == ("completed", {"created": True})
+    assert len(await mongo_store.outbox.fetch_pending(limit=10)) == 1
+
+
 TENANT = "tenant-eu-1"
 
 #: How long to let a change-stream cursor establish before writing the event it should

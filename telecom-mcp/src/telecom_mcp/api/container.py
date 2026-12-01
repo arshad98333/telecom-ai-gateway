@@ -80,6 +80,7 @@ def build_application(
     ownership: OwnershipChecker | None = None,
     backend: TelecomBackend | None = None,
     audit_sink: AuditSink | None = None,
+    configure_logs: bool = True,
 ) -> Application:
     """Build the application graph. Overrides exist for tests, not for production paths."""
     clock = clock or SystemClock()
@@ -87,9 +88,10 @@ def build_application(
     jitter = jitter or SystemJitter()
 
     redactor = _build_redactor(settings)
-    configure_logging(
-        level=settings.log_level, service_name=settings.service_name, redactor=redactor
-    )
+    if configure_logs:
+        configure_logging(
+            level=settings.log_level, service_name=settings.service_name, redactor=redactor
+        )
 
     chosen_backend = backend or _build_backend(settings, clock, id_generator)
     idempotency = _build_idempotency(settings, clock)

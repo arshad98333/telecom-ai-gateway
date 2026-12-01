@@ -19,8 +19,9 @@ being edited together, and they are meant to change at different speeds.
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Any
+from uuid import uuid4
 
 from telecom_mcp.domain.ports import Clock
 from telecom_mcp.domain.tools import ToolSpec
@@ -48,6 +49,7 @@ class GuardedCall:
     tenant_id: str
     subject: str
     case_id: str | None = None
+    reservation_id: str = field(default_factory=lambda: uuid4().hex)
 
 
 class GuardrailPipeline:
@@ -63,7 +65,7 @@ class GuardrailPipeline:
     def policy(self) -> GuardrailPolicy:
         return self._policy
 
-    def check_input(self, call: GuardedCall) -> GuardrailDecision:
+    def check_input(self, call: GuardedCall, *, reserve_budget: bool = True) -> GuardrailDecision:
         """Cheapest first, and the only stateful check last."""
         if not self._policy.enabled:
             return ALLOWED
@@ -81,11 +83,24 @@ class GuardrailPipeline:
         if not decision.allowed:
             return decision
 
-        return self._budget.check(call.spec, case_id=call.case_id, subject=call.subject)
+        return self.check_budget(call) if reserve_budget else ALLOWED
+
+    def check_budget(self, call: GuardedCall) -> GuardrailDecision:
+        return self._budget.check(
+            call.spec,
+            case_id=call.case_id,
+            subject=call.subject,
+            reservation_id=call.reservation_id,
+        )
 
     def release(self, call: GuardedCall) -> None:
         """Return a reserved action when it turned out not to happen."""
-        self._budget.release(call.spec, case_id=call.case_id, subject=call.subject)
+        self._budget.release(
+            call.spec,
+            case_id=call.case_id,
+            subject=call.subject,
+            reservation_id=call.reservation_id,
+        )
 
     def check_output(self, payload: dict[str, Any]) -> GuardrailDecision:
         return check_output(payload, self._policy)

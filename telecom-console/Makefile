@@ -1,7 +1,7 @@
 UV := uv
 NPM := npm
 
-.PHONY: help install dev build lint preview test-e2e
+.PHONY: help install dev build lint preview test-e2e audit
 
 help: ## Show targets
 	@grep -hE '^[a-zA-Z0-9_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN{FS=":.*?## "}{printf "  %-16s %s\n", $$1, $$2}'
@@ -25,3 +25,6 @@ preview: ## Preview production build
 
 test-e2e: ## Playwright smoke test (console UI loads)
 	$(NPM) run test:e2e
+
+audit: ## Audit the committed npm lockfile
+	$(NPM) audit --audit-level=moderate

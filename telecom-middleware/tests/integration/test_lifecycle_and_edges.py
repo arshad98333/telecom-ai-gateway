@@ -159,11 +159,14 @@ async def test_a_repeat_while_the_first_call_is_running_is_told_to_wait(
     assert replayed is False
 
 
-async def test_a_failed_operation_frees_its_key(harness: Harness) -> None:
+@pytest.mark.parametrize("failure", [RuntimeError, asyncio.CancelledError])
+async def test_a_failed_operation_frees_its_key(
+    harness: Harness, failure: type[BaseException]
+) -> None:
     async def failing() -> dict[str, Any]:
-        raise RuntimeError("backend fell over")
+        raise failure("backend fell over")
 
-    with pytest.raises(RuntimeError):
+    with pytest.raises(failure):
         await idempotent_write(
             harness.context,
             tenant_id="tenant-eu-1",

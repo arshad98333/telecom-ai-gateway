@@ -42,7 +42,7 @@ calls | summarize value = todouble(countif(outcome in ("ok"))) / todouble(max_of
           timeAggregation: 'Average'
           metricMeasureColumn: 'value'
           operator: 'LessThan'
-          threshold: 0.995
+          threshold: json('0.995')
           failingPeriods: {
             numberOfEvaluationPeriods: 2
             minFailingPeriodsToAlert: 2
@@ -81,7 +81,7 @@ calls | summarize value = percentile(duration, 95) / 1000.0
           timeAggregation: 'Average'
           metricMeasureColumn: 'value'
           operator: 'GreaterThan'
-          threshold: 2.0
+          threshold: json('2.0')
           failingPeriods: {
             numberOfEvaluationPeriods: 2
             minFailingPeriodsToAlert: 2
@@ -120,7 +120,7 @@ calls | summarize value = percentile(duration, 99) / 1000.0
           timeAggregation: 'Average'
           metricMeasureColumn: 'value'
           operator: 'GreaterThan'
-          threshold: 8.0
+          threshold: json('8.0')
           failingPeriods: {
             numberOfEvaluationPeriods: 2
             minFailingPeriodsToAlert: 2
@@ -159,7 +159,7 @@ calls | summarize value = countif(duration > 10000)
           timeAggregation: 'Average'
           metricMeasureColumn: 'value'
           operator: 'GreaterThan'
-          threshold: 0.0
+          threshold: json('0.0')
           failingPeriods: {
             numberOfEvaluationPeriods: 2
             minFailingPeriodsToAlert: 2
@@ -198,7 +198,7 @@ calls | summarize value = todouble(countif(outcome == "shed")) / todouble(max_of
           timeAggregation: 'Average'
           metricMeasureColumn: 'value'
           operator: 'GreaterThan'
-          threshold: 0.01
+          threshold: json('0.01')
           failingPeriods: {
             numberOfEvaluationPeriods: 2
             minFailingPeriodsToAlert: 2
@@ -237,7 +237,7 @@ calls | summarize value = todouble(countif(outcome == "failed")) / todouble(max_
           timeAggregation: 'Average'
           metricMeasureColumn: 'value'
           operator: 'GreaterThan'
-          threshold: 0.05
+          threshold: json('0.05')
           failingPeriods: {
             numberOfEvaluationPeriods: 2
             minFailingPeriodsToAlert: 2
@@ -276,7 +276,7 @@ calls | where stage startswith "output_" | summarize value = count()
           timeAggregation: 'Average'
           metricMeasureColumn: 'value'
           operator: 'GreaterThan'
-          threshold: 0.0
+          threshold: json('0.0')
           failingPeriods: {
             numberOfEvaluationPeriods: 2
             minFailingPeriodsToAlert: 2

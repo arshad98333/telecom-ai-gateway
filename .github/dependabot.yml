@@ -5,6 +5,18 @@ version: 2
 # against pyproject.toml in the given directory. One entry per package, matching the
 # monorepo layout the rest of CI already assumes.
 updates:
+  - package-ecosystem: "docker"
+    directories: ["/telecom-mcp", "/telecom-middleware", "/telecom-console"]
+    schedule:
+      interval: "weekly"
+  - package-ecosystem: "npm"
+    directory: "/telecom-console"
+    schedule:
+      interval: "weekly"
+  - package-ecosystem: "pip"
+    directory: "/e2e"
+    schedule:
+      interval: "weekly"
   - package-ecosystem: "pip"
     directory: "/telecom-mcp"
     schedule:

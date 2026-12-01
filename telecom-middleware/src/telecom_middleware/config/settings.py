@@ -117,7 +117,7 @@ class Settings(BaseSettings):
         if missing:
             raise ValueError("missing required configuration:\n  - " + "\n  - ".join(missing))
 
-        if self.env == "production":
+        if self.env in {"staging", "production"}:
             unsafe: list[str] = []
             if self.store != "mongodb":
                 unsafe.append(

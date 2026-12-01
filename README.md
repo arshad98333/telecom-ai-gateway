@@ -29,7 +29,7 @@ MongoDB replica set  or  in-memory / fixtures
 
 ---
 
-## Staging (running)
+## Public portfolio demo
 
 | | |
 |--|--|
@@ -37,7 +37,23 @@ MongoDB replica set  or  in-memory / fixtures
 | Ready | https://telecom-mcp-staging.calmfield-7654c7b3.uaenorth.azurecontainerapps.io/readyz |
 | MCP | https://telecom-mcp-staging.calmfield-7654c7b3.uaenorth.azurecontainerapps.io/mcp/ |
 
-Cursor: [mcp/cursor-mcp.staging.json](mcp/cursor-mcp.staging.json)
+[Open the telecom agent tool lab](https://telecom-mcp-staging.calmfield-7654c7b3.uaenorth.azurecontainerapps.io/).
+Start a ten-minute synthetic customer session, run telecom scenarios, replay a write,
+and run the 12-case evaluation scorecard. No real customer data or money is involved.
+The MCP endpoint requires a bearer token; the page issues a limited demo identity.
+
+The scorecard covers billing accuracy, service and order lookup, network incidents,
+ticket creation, callbacks, refund handoff, account isolation, forged tokens, amount
+ceilings, and duplicate suppression. It reports pass rate, eight-tool coverage,
+latency, and expected/actual evidence. Live KPIs count tool outcomes and human
+approval handoffs. [Metric definitions and limitations](docs/EVALUATIONS.md).
+
+This is the tool and control layer for agentic AI. An external MCP agent can connect
+using [the Cursor template](mcp/cursor-mcp.staging.json); bring your own model.
+The browser demonstrates deterministic tool execution, not LLM reasoning quality.
+
+[Deployment and rollback](docs/DEPLOYMENT.md) · [Audit disposition](docs/AUDIT_REMEDIATION.md)
+· [Database recovery plan](docs/BACKUP_RESTORE.md)
 
 ---
 

@@ -21,3 +21,9 @@ azrevs.json
 azstate.json
 *.bundle
 scripts/azure-deploy.config.json
+
+# Generated verification evidence and browser output
+artifacts/
+.coverage.*
+playwright-report/
+test-results/

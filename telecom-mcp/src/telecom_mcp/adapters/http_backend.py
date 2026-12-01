@@ -321,17 +321,27 @@ class HttpTelecomBackend:
             headers["Authorization"] = f"Bearer {call.token}"
             headers[CORRELATION_HEADER] = call.correlation_id
         try:
-            response = await self._client.request(
+            async with self._client.stream(
                 method, path, params=params, json=json, headers=headers
-            )
+            ) as response:
+                self._raise_for_status(response, operation)
+                body = bytearray()
+                async for chunk in response.aiter_bytes(chunk_size=64 * 1024):
+                    if len(body) + len(chunk) > MAX_RESPONSE_BYTES:
+                        raise BackendBadResponseError(operation=operation)
+                    body.extend(chunk)
+                buffered = httpx.Response(
+                    response.status_code,
+                    headers={"content-type": response.headers.get("content-type", "")},
+                    content=bytes(body),
+                )
         except httpx.TimeoutException as exc:
             raise BackendTimeoutError(operation=operation) from exc
         except httpx.HTTPError as exc:
             # Connection refused, DNS failure, protocol error: all the same to a caller.
             raise BackendError(operation=operation) from exc
 
-        self._raise_for_status(response, operation)
-        return self._decode(response, operation)
+        return self._decode(buffered, operation)
 
     @staticmethod
     def _raise_for_status(response: httpx.Response, operation: str) -> None:

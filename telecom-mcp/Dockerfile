@@ -1,14 +1,9 @@
 # syntax=docker/dockerfile:1.9
 
-# A moving base tag means the image can change without the code changing, and that is a
-# rollback nobody can reason about. Before the first production release, replace both
-# python:3.12-slim-bookworm references with the digest form
-# (python@sha256:...) and update them deliberately, in their own commit.
-# `make docker-build` records the resolved digest in dist/base-image-digest.txt so the
-# substitution is a copy, not a hunt. Tracked in docs/decisions/0004-container-base.md.
+# Base digests are pinned; Dependabot proposes reviewed updates.
 
 # --- builder ------------------------------------------------------------------------
-FROM python:3.12-slim-bookworm AS builder
+FROM python:3.12-slim-bookworm@sha256:44cf1793efa7c7a476bb0f2cff81443f4a072c90c1cb127e2924933daa3e8c64 AS builder
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
@@ -31,15 +26,15 @@ WORKDIR /app
 # `ModuleNotFoundError: No module named ...` at the first import.
 COPY pyproject.toml uv.lock ./
 RUN --mount=type=cache,target=/root/.cache/uv \
-    uv sync --frozen --no-dev --no-editable --no-install-project --extra redis --extra http
+    uv sync --frozen --no-dev --no-editable --no-install-project --extra redis --extra http --extra azure-monitor
 
 COPY src/ ./src/
 COPY README.md LICENSE ./
 RUN --mount=type=cache,target=/root/.cache/uv \
-    uv sync --frozen --no-dev --no-editable --extra redis --extra http
+    uv sync --frozen --no-dev --no-editable --extra redis --extra http --extra azure-monitor
 
 # --- runtime ------------------------------------------------------------------------
-FROM python:3.12-slim-bookworm AS runtime
+FROM python:3.12-slim-bookworm@sha256:44cf1793efa7c7a476bb0f2cff81443f4a072c90c1cb127e2924933daa3e8c64 AS runtime
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \

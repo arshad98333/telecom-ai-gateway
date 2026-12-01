@@ -25,6 +25,7 @@ from telecom_mcp.adapters.idempotency import (
 )
 from telecom_mcp.adapters.reliability import CircuitBreaker, RetryPolicy, call_with_reliability
 from telecom_mcp.domain.errors import (
+    BackendTimeoutError,
     ErrorEnvelope,
     GuardrailBlockedError,
     InternalError,
@@ -136,7 +137,7 @@ class ToolExecutor:
                 return self._record_denial(request, denied, started)
 
             guarded = _guarded(call)
-            decision = self._guardrails.check_input(guarded)
+            decision = self._guardrails.check_input(guarded, reserve_budget=False)
             if decision.violation is not None:
                 _mark(span, "guardrail_blocked", "guardrail_blocked")
                 span.set_attribute("stage", str(decision.violation.stage))
@@ -146,17 +147,15 @@ class ToolExecutor:
                 )
 
             try:
-                result = await self._execute_authorized(call, started)
+                result = await self._execute_authorized(call, started, guarded)
             except TelecomMCPError as error:
                 # Nothing happened, so a reserved action is given back rather than
                 # counted against a customer who never got their write.
-                self._guardrails.release(guarded)
                 _mark(span, "failed", str(error.code))
                 return self._record_failure(call, error, started)
             except Exception:
                 # The message is deliberately dropped: an unexpected exception is the
                 # most likely thing to carry something that must not be shown.
-                self._guardrails.release(guarded)
                 _mark(span, "failed", "internal_error")
                 logger.exception("tool_call_crashed", tool=call.spec.name)
                 return self._record_failure(call, InternalError(operation=call.spec.name), started)
@@ -171,7 +170,9 @@ class ToolExecutor:
 
     # --- the happy path -------------------------------------------------------------
 
-    async def _execute_authorized(self, call: AuthorizedCall, started: float) -> ToolResult:
+    async def _execute_authorized(
+        self, call: AuthorizedCall, started: float, guarded: GuardedCall
+    ) -> ToolResult:
         spec = call.spec
         key: str | None = None
 
@@ -180,21 +181,30 @@ class ToolExecutor:
             if replayed is not None:
                 return replayed
 
+        executed = False
         try:
+            decision = self._guardrails.check_budget(guarded)
+            if decision.violation is not None:
+                if key is not None:
+                    await asyncio.shield(self._idempotency.release(key))
+                return self._record_guardrail_block(
+                    call, decision.violation, started, executed=False
+                )
             output = await self._admit_and_run(call)
-        except TelecomMCPError:
+            executed = True
+            payload = self._project(output)
             if key is not None:
-                # Free the key so a genuine retry can proceed rather than being told
-                # forever that a call is in progress.
-                await self._idempotency.release(key)
+                await self._idempotency.complete(key, payload)
+        except BaseException as error:
+            # Timeout/cancellation may happen after a write commits. Retain its budget;
+            # the middleware deduplicates retries using the forwarded key.
+            if not executed and not isinstance(
+                error, (BackendTimeoutError, asyncio.CancelledError)
+            ):
+                self._guardrails.release(guarded)
+            if key is not None:
+                await asyncio.shield(self._idempotency.release(key))
             raise
-
-        payload = self._project(output)
-        if key is not None:
-            # Stored before the output guardrail runs, on purpose. The action already
-            # happened; a replay must see the same completed reservation, or a caller
-            # retrying after a refusal would perform the write a second time.
-            await self._idempotency.complete(key, payload)
 
         decision = self._guardrails.check_output(payload)
         if decision.violation is not None:

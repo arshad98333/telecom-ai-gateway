@@ -114,12 +114,14 @@ class CallbackRepository(Protocol):
 
 
 class ApprovalRepository(Protocol):
-    async def get(self, tenant_id: str, request_id: str) -> ApprovalRequest | None: ...
+    async def get(
+        self, tenant_id: str, request_id: str, *, now: datetime | None = None
+    ) -> ApprovalRequest | None: ...
 
     async def insert(self, request: ApprovalRequest) -> None: ...
 
     async def list_pending(
-        self, tenant_id: str, *, limit: int
+        self, tenant_id: str, *, limit: int, now: datetime | None = None
     ) -> tuple[list[ApprovalRequest], int]: ...
 
     async def decide(
