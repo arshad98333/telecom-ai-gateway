@@ -77,6 +77,7 @@ jobs:
           az bicep build --file telecom-mcp/infra/azure/middleware.bicep --outfile /tmp/middleware.json
           az bicep build --file telecom-mcp/infra/observability/alerts.bicep --outfile /tmp/alerts.json
           az bicep build --file telecom-mcp/infra/observability/uptime.bicep --outfile /tmp/uptime.json
+      - run: python -m unittest discover -s scripts -p test_verify_deployment.py
   check:
     name: ${{ matrix.service }} (py${{ matrix.python }})
     # See the header: skips the duplicate run when the PR is from this repository.

@@ -60,6 +60,9 @@ jobs:
         run: |
           set -euo pipefail
           previous=$(az containerapp show -g "$RESOURCE_GROUP" -n "$APP_NAME" --query properties.latestReadyRevisionName -o tsv)
+          profile=$(az containerapp revision show -g "$RESOURCE_GROUP" -n "$APP_NAME" --revision "$previous" --query "properties.template.containers[0].env[?name=='TELECOM_MCP_ENV'].value | [0]" -o tsv)
+          # Never restore the legacy unauthenticated deployment as a rollback.
+          if [ "$profile" != demo ]; then previous=''; fi
           echo "previous=$previous" >> "$GITHUB_OUTPUT"
           az containerapp update -g "$RESOURCE_GROUP" -n "$APP_NAME" \
             --image "$IMAGE" --revision-suffix "demo-${GITHUB_SHA:0:10}-${GITHUB_RUN_NUMBER}-${GITHUB_RUN_ATTEMPT}" \
@@ -84,5 +87,8 @@ jobs:
         env:
           PREVIOUS: ${{ steps.deploy.outputs.previous }}
         run: |
-          az containerapp revision activate -g '${{ vars.RESOURCE_GROUP }}' -n '${{ vars.APP_NAME }}' --revision "$PREVIOUS"
+          active=$(az containerapp revision show -g '${{ vars.RESOURCE_GROUP }}' -n '${{ vars.APP_NAME }}' --revision "$PREVIOUS" --query properties.active -o tsv)
+          if [ "$active" != true ]; then
+            az containerapp revision activate -g '${{ vars.RESOURCE_GROUP }}' -n '${{ vars.APP_NAME }}' --revision "$PREVIOUS"
+          fi
           az containerapp ingress traffic set -g '${{ vars.RESOURCE_GROUP }}' -n '${{ vars.APP_NAME }}' --revision-weight "$PREVIOUS=100"

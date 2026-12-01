@@ -170,13 +170,19 @@ jobs:
             echo "::error title=Rollback::there was no previous revision to fall back to"
             exit 1
           fi
-          az containerapp revision activate --name "${{ env.APP_NAME }}" --resource-group '${{ vars.RESOURCE_GROUP }}' --revision "$previous"
+          active=$(az containerapp revision show --name "${{ env.APP_NAME }}" --resource-group '${{ vars.RESOURCE_GROUP }}' --revision "$previous" --query properties.active -o tsv)
+          if [ "$active" != true ]; then
+            az containerapp revision activate --name "${{ env.APP_NAME }}" --resource-group '${{ vars.RESOURCE_GROUP }}' --revision "$previous"
+          fi
           az containerapp ingress traffic set --name "${{ env.APP_NAME }}" \
             --resource-group '${{ vars.RESOURCE_GROUP }}' \
             --revision-weight "$previous=100"
           middleware='${{ steps.current.outputs.middleware }}'
           if [ -n "$middleware" ]; then
-            az containerapp revision activate --name telecom-middleware-production --resource-group '${{ vars.RESOURCE_GROUP }}' --revision "$middleware"
+            active=$(az containerapp revision show --name telecom-middleware-production --resource-group '${{ vars.RESOURCE_GROUP }}' --revision "$middleware" --query properties.active -o tsv)
+            if [ "$active" != true ]; then
+              az containerapp revision activate --name telecom-middleware-production --resource-group '${{ vars.RESOURCE_GROUP }}' --revision "$middleware"
+            fi
             az containerapp ingress traffic set --name telecom-middleware-production --resource-group '${{ vars.RESOURCE_GROUP }}' --revision-weight "$middleware=100"
           fi
           echo "::warning title=Rolled back::traffic returned to $previous"

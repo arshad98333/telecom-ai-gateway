@@ -29,22 +29,26 @@ def main() -> None:
     parser.add_argument("--demo", action="store_true")
     args = parser.parse_args()
     url = args.url.rstrip("/")
+    # Container Apps can serve the previous revision briefly after traffic changes.
+    # Require readiness AND the authentication boundary in the same probe cycle.
     for attempt in range(30):
         try:
             status, body = request(f"{url}/readyz")
             if status == 200 and body.get("status") == "healthy":
-                break
+                secured = True
+                for credential in [None, "x.y.z"]:
+                    status, _ = request(f"{url}/mcp/", {
+                        "jsonrpc": "2.0", "id": 1, "method": "tools/list"
+                    }, credential)
+                    secured = secured and status == 401
+                    secured = secured and request(f"{url}/metrics", token=credential)[0] == 401
+                if secured:
+                    break
         except (OSError, ValueError):
             pass
         time.sleep(5)
     else:
-        raise SystemExit("Deployment never became healthy")
-    for credential in [None, "x.y.z"]:
-        status, _ = request(f"{url}/mcp/", {"jsonrpc": "2.0", "id": 1, "method": "tools/list"}, credential)
-        if status != 401:
-            raise SystemExit(f"Authentication probe failed: tools/list returned {status}")
-        if request(f"{url}/metrics", token=credential)[0] != 401:
-            raise SystemExit("Operational metrics were exposed without authentication")
+        raise SystemExit("Deployment did not become healthy with MCP and metrics authentication enforced")
     if args.demo:
         status, session = request(f"{url}/demo/session", {})
         if status != 200:
