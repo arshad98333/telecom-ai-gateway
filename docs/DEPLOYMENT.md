@@ -33,8 +33,11 @@ Bootstrap an app with external HTTPS ingress on port 8080, multiple-revision mod
 an AcrPull runtime identity, and a random secret named `demo-signing-key`. Keep the
 secret out of GitHub and committed files. A separate deploy identity needs AcrPush
 on that registry and Container Apps Contributor on the portfolio resource group.
-Federate `repo:arshad98333/telecom-ai-gateway:environment:demo` with audience
+Federate the exact subject printed by `azure/login` with audience
 `api://AzureADTokenExchange` and issuer `https://token.actions.githubusercontent.com`.
+This repository uses the immutable-ID subject
+`repo:arshad98333@198939195/telecom-ai-gateway@1352782974:environment:demo`.
+Do not substitute the older name-only format; Azure compares the subject exactly.
 
 ```sh
 gh workflow run demo.yml --ref development
