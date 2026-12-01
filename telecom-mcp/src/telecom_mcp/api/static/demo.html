@@ -1,24 +1,325 @@
 <!doctype html>
 <html lang="en">
-<head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Telecom AI Gateway — engineering lab</title>
-<style>
-:root{color-scheme:dark;--bg:#10181e;--panel:#17232b;--line:#30434e;--muted:#a8bbc7;--ink:#edf4f7;--accent:#9ee3ce}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 system-ui,sans-serif}a{color:var(--accent)}button,select{font:inherit}button{background:var(--accent);color:#122b25;border:0;border-radius:6px;padding:10px 18px;cursor:pointer;font-weight:650}button:disabled{opacity:.5;cursor:wait}button.secondary{background:transparent;color:var(--ink);border:1px solid var(--line)}:focus-visible{outline:3px solid #f5c97d;outline-offset:4px}.wrap{max-width:1180px;margin:auto;padding:0 28px}header{border-bottom:1px solid var(--line)}nav{display:flex;justify-content:space-between;align-items:center;padding:21px 0;gap:20px}.brand{font-weight:750;letter-spacing:.04em}nav a{text-decoration:none}.hero{padding:54px 0 36px;display:grid;grid-template-columns:1.4fr 1fr;gap:40px;align-items:end}.eyebrow{color:var(--accent);text-transform:uppercase;letter-spacing:.13em;font-size:12px;font-weight:700}h1{font-size:clamp(30px,5vw,52px);line-height:1.08;letter-spacing:-.045em;margin:14px 0 22px;max-width:650px}h2{font-size:21px;letter-spacing:-.02em;margin:0 0 12px}p{color:var(--muted);margin:10px 0}.badge{border:1px solid #427966;border-radius:30px;padding:5px 11px;color:var(--accent);display:inline-block;font-size:12px}.note{border-left:3px solid #d8b778;padding-left:16px;font-size:13px}.flow{display:flex;flex-wrap:wrap;gap:12px;padding:18px 0 28px;color:var(--muted);font-size:13px}.flow span{border:1px solid var(--line);padding:6px 11px;border-radius:5px}.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin:8px 0 32px}.stat{border-top:2px solid var(--line);padding:18px 0}.stat strong{display:block;font-size:32px;letter-spacing:-.04em}.stat small{color:var(--muted)}.grid{display:grid;grid-template-columns:1fr 1fr;gap:24px}.panel{border:1px solid var(--line);background:var(--panel);border-radius:10px;padding:24px;margin-bottom:24px}.row{display:flex;align-items:center;justify-content:space-between;gap:15px;flex-wrap:wrap}.actions{display:flex;flex-wrap:wrap;gap:10px;margin:20px 0}.status{min-height:24px;color:var(--accent);font-size:13px}label{display:block;color:var(--muted);font-size:13px;margin:18px 0 7px}select{width:100%;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:12px}pre{overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;background:#0c141a;border-radius:6px;padding:16px;font:12px/1.6 ui-monospace,monospace;max-height:320px;color:#c8dbe5}table{border-collapse:collapse;width:100%;font-size:13px}th,td{border-bottom:1px solid var(--line);padding:11px 7px;text-align:left}th{color:var(--muted);font-weight:500}.pass{color:var(--accent)}.fail{color:#ffb4b4}.table-scroll{overflow:auto}.details{font-size:13px;color:var(--muted)}footer{padding:28px 0 40px;font-size:12px;color:var(--muted)}.full{grid-column:1/-1}.tag{font:11px ui-monospace,monospace;color:#b9cad3}#eval-summary{color:var(--accent)}@media(max-width:740px){.hero,.grid{grid-template-columns:1fr}.hero{padding-top:34px;gap:22px}.stats{grid-template-columns:repeat(2,1fr)}.wrap{padding:0 18px}.panel{padding:18px}nav{align-items:flex-start;font-size:13px}.flow{gap:6px}.hero h1{font-size:37px}}@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
-.dimension-grid{display:grid;gap:10px;margin:18px 0}.dimension{border:1px solid var(--line);border-radius:6px;padding:14px}.dimension h3{margin:0;font-size:14px}.dimension p{font-size:12px;margin:5px 0}.dimension strong{color:var(--accent)}nav{flex-wrap:wrap}.grid>*{min-width:0}.panel{min-width:0}select{min-width:0;max-width:100%}code{overflow-wrap:anywhere}
-</style>
-<script src="/demo.js" defer></script>
-</head>
-<body>
-<header><nav class="wrap"><div class="brand">TELECOM / AI GATEWAY</div><a href="/docs">How it works &amp; architecture</a><a href="https://github.com/arshad98333/telecom-ai-gateway" target="_blank" rel="noopener">Source &amp; architecture ↗</a></nav></header>
-<main class="wrap">
-<section class="hero"><div><span class="eyebrow">Agentic support · engineering portfolio</span><h1>Useful tools.<br>Explicit boundaries.<br>Measured outcomes.</h1><p>An MCP gateway for telecom customer care. Explore billing, network incidents and human-gated refunds through the same authorization and reliability controls an AI agent uses.</p></div><div><span class="badge">Interactive synthetic-data demo</span><p class="note">All accounts and incidents are fictional. Writes are temporary. Refund requests never move money. This lab evaluates tool contracts and safety controls; it does not claim to measure an LLM’s reasoning or customer satisfaction.</p></div></section>
-<div class="flow" aria-label="Request path"><span>AI agent / MCP client</span>→<span>Identity &amp; account scope</span>→<span>Guardrails &amp; idempotency</span>→<span>Telecom tools</span>→<span>Audit &amp; KPIs</span></div>
-<section class="stats" aria-label="Live demo metrics"><div class="stat"><small>Tool calls</small><strong id="calls">—</strong><small>Since this replica started</small></div><div class="stat"><small>Successful calls</small><strong id="success">—</strong><small>Includes safe replays</small></div><div class="stat"><small>Duplicate writes prevented</small><strong id="dedup">—</strong><small>Idempotent replay count</small></div><div class="stat"><small>Refund approval handoffs</small><strong id="refunds">—</strong><small>No money moves in this demo</small></div></section>
-<div class="grid">
-<section class="panel"><div class="eyebrow">01 / Explore</div><h2>Try a telecom workflow</h2><p>Start a 10-minute demo session scoped to customer CX-1234. The browser keeps its token in memory.</p><button id="session">Start demo session</button><p id="session-status" class="status" role="status">A customer session can request a refund, but cannot approve it.</p><label for="scenario">Customer scenario</label><select id="scenario"><option value="billing">Explain my £63 bill</option><option value="outage">Check my broadband outage</option><option value="order">Track my replacement router</option><option value="ticket">Open a billing support ticket</option><option value="refund">Request £4.50 outage compensation</option><option value="privacy">Attempt another customer’s account</option></select><div class="actions"><button id="run" disabled>Run scenario</button><button id="replay" class="secondary" disabled>Replay same request</button></div><p id="call-status" class="status" role="status"></p><pre id="result" tabindex="0">The tool result and its trace will appear here.</pre></section>
-<section class="panel" id="evaluations"><div class="row"><div><div class="eyebrow">02 / Evaluate</div><h2>Telecom quality scorecard</h2></div><button id="evaluate" class="secondary">Run evaluations</button></div><p>Six evaluation dimensions across all 8 tools. Inspect telecom contracts, multi-step journeys, descriptions, MCP behavior, security boundaries and reliability checks.</p><p id="eval-summary" role="status">No evaluation has been run in this page.</p><div id="dimensions" class="dimension-grid" aria-label="Six evaluation dimensions"></div><p id="model-score" class="note">Model selection, argument accuracy and autonomous task completion: unmeasured. This button runs deterministic checks.</p><div class="table-scroll"><table><thead><tr><th scope="col">Domain</th><th scope="col">Passed / tested</th></tr></thead><tbody id="domains"><tr><td colspan="2">Run the suite to see measured results.</td></tr></tbody></table></div><p id="eval-meta" class="details"></p><details><summary>Inspect scenario evidence</summary><pre id="evidence">Each scenario records its expected and actual result.</pre></details></section>
-<section class="panel full" id="model-evaluations"><div class="eyebrow">03 / Model evaluation</div><h2>An agent chooses the tools</h2><p>A dated model run, separate from the deterministic suite above. Azure OpenAI gpt-5.4-mini received customer prompts and the actual MCP tool catalogue, then called the gateway through its HTTP stack.</p><div id="model-metrics" class="stats"></div><p id="model-meta" class="details" role="status">Loading recorded model evidence…</p><p id="model-limits" class="note"></p><p class="details">Observed deviation: for a billing-ticket request the model first looked up invoices. This lowers exact-plan accuracy; the permitted read does not prevent the requested ticket from being created. Argument checks cover schemas, account scope and labeled fields. They do not judge every word of generated ticket text.</p><details><summary>Inspect model prompts, calls and outcomes</summary><pre id="model-evidence"></pre></details></section>
-<section class="panel full"><div class="eyebrow">04 / Connect &amp; inspect</div><h2>Bring your own MCP agent</h2><p>Connect a streamable HTTP MCP client to <code id="mcp-url">/mcp/</code>. Use a token from <code>POST /demo/session</code> as a Bearer credential. Demo tokens grant access only to the fictional customer account.</p><div class="grid"><div><h3>What this proves</h3><p class="details">Per-call identity checks, scoped tools, bounded refunds, human approval boundaries, duplicate-write prevention, cancellation recovery and structured audit records. The repository also tests the gateway → middleware → database path, including MongoDB transaction contracts.</p></div><div><h3>How to read the numbers</h3><p class="details">The live counters measure visitors’ calls on this replica. Evaluations run on isolated synthetic fixtures and report actual timings and assertions. They are not production SLOs, conversion rates, FCR or CSAT. Inspect the evidence and test suite in GitHub.</p></div></div></section>
-</div></main><footer class="wrap">Built by Arshad · Python / MCP / FastAPI / MongoDB / Azure Container Apps · Synthetic data only</footer>
-</body></html>
+    <head>
+        <meta charset="utf-8" />
+        <meta name="viewport" content="width=device-width,initial-scale=1" />
+        <meta
+            name="description"
+            content="Try an MCP gateway for telecom support. Check a fictional bill, test account boundaries and connect your own AI agent."
+        />
+        <title>Telecom AI Gateway | Try the tools</title>
+        <link rel="stylesheet" href="/site.css" />
+        <script src="/site.js" defer></script>
+        <script src="/demo.js" defer></script>
+    </head>
+    <body>
+        <a class="skip" href="#content">Skip to content</a>
+        <header>
+            <nav class="wrap main-nav" aria-label="Main">
+                <a class="brand" href="/"
+                    ><span class="brand-mark" aria-hidden="true"></span>TELECOM
+                    / AI GATEWAY</a
+                >
+                <div>
+                    <a href="/#try">Try it</a
+                    ><a href="/connect">Connect an agent</a
+                    ><a href="/docs">How it works</a
+                    ><a href="https://github.com/arshad98333/telecom-ai-gateway"
+                        >GitHub ↗</a
+                    >
+                </div>
+            </nav>
+        </header>
+        <main id="content">
+            <div class="wrap">
+                <section class="hero" aria-labelledby="intro-title">
+                    <div>
+                        <span class="eyebrow"
+                            >Arshad's engineering portfolio / Telecom
+                            support</span
+                        >
+                        <h1 id="intro-title">Let an agent check your bill.</h1>
+                        <p class="lead">
+                            Give an AI assistant access to telecom tools, with
+                            account checks on every call. Try the gateway here,
+                            then connect your own agent.
+                        </p>
+                        <div class="actions">
+                            <a class="button" href="#try">Try a tool</a
+                            ><a href="/connect">Connect your agent ↗</a>
+                        </div>
+                        <p class="fine">
+                            A working demo with fictional data. No payments are
+                            made.
+                        </p>
+                    </div>
+                    <figure
+                        class="invoice"
+                        aria-label="Sample invoice for fictional customer CX-1234"
+                    >
+                        <div class="sample-label">
+                            <span class="eyebrow">Sample account / CX-1234</span
+                            ><span class="signal" aria-hidden="true"></span>
+                        </div>
+                        <strong class="total">£63.00</strong>
+                        <p>Outstanding balance · GBP</p>
+                        <div class="invoice-line">
+                            <span>Account access</span><b>Your account only</b>
+                        </div>
+                        <div class="invoice-line">
+                            <span>Refund requests</span><b>Approval required</b>
+                        </div>
+                        <figcaption>
+                            <p>This is the same account you can query below.</p>
+                        </figcaption>
+                    </figure>
+                </section>
+                <div class="request-path" aria-label="How a request travels">
+                    <b>You ask</b><span>→</span><b>Your agent picks a tool</b
+                    ><span>→</span><b>The gateway checks access</b><span>→</span
+                    ><b>The tool returns a result</b>
+                </div>
+            </div>
+            <section
+                id="try"
+                class="dark workbench"
+                aria-labelledby="try-title"
+            >
+                <div class="wrap work-grid">
+                    <div>
+                        <span class="eyebrow">01 / Try it here</span>
+                        <h2 id="try-title">Try the telecom tools.</h2>
+                        <p>
+                            Start a temporary session for CX-1234, then choose a
+                            request. These buttons call the same MCP tools an
+                            agent uses.
+                        </p>
+                        <div class="actions">
+                            <button id="session">Start demo session</button>
+                        </div>
+                        <p id="session-status" class="status" role="status">
+                            Access lasts 10 minutes. No sign-up needed.
+                        </p>
+                        <p class="fine">
+                            Tickets and requests reset when the demo restarts. A
+                            refund request waits for approval; it does not move
+                            money.
+                        </p>
+                    </div>
+                    <div class="controls">
+                        <label for="scenario"
+                            >What would you like to check?</label
+                        ><select id="scenario">
+                            <option value="billing">Show my £63 bill</option>
+                            <option value="outage">
+                                Check my broadband outage
+                            </option>
+                            <option value="order">
+                                Track my replacement router
+                            </option>
+                            <option value="ticket">
+                                Open a billing support ticket
+                            </option>
+                            <option value="refund">
+                                Request £4.50 outage compensation
+                            </option>
+                            <option value="privacy">
+                                Try to access another customer's account
+                            </option>
+                        </select>
+                        <div class="actions">
+                            <button id="run" disabled>Run scenario</button
+                            ><button id="replay" class="secondary" disabled>
+                                Repeat request
+                            </button>
+                        </div>
+                        <p id="call-status" class="status" role="status"></p>
+                        <p
+                            id="result-summary"
+                            class="result-summary"
+                            role="status"
+                        >
+                            Your result will appear here.
+                        </p>
+                        <details>
+                            <summary>See the tool response</summary>
+                            <pre id="result" tabindex="0">
+Run a scenario to inspect the response.</pre
+                            >
+                        </details>
+                    </div>
+                </div>
+            </section>
+            <div class="wrap">
+                <section class="live" aria-label="Live demo metrics">
+                    <p class="fine">
+                        Visitor activity since this replica started. These
+                        counters reset on restart.
+                    </p>
+                    <div class="stats">
+                        <div class="stat">
+                            <small>Tool calls</small
+                            ><strong id="calls">—</strong>
+                        </div>
+                        <div class="stat">
+                            <small>Successful calls, including replays</small
+                            ><strong id="success">—</strong>
+                        </div>
+                        <div class="stat">
+                            <small>Duplicate writes prevented</small
+                            ><strong id="dedup">—</strong>
+                        </div>
+                        <div class="stat">
+                            <small>Refund requests sent for approval</small
+                            ><strong id="refunds">—</strong>
+                        </div>
+                    </div>
+                </section>
+                <section
+                    id="evaluations"
+                    class="section-grid"
+                    aria-labelledby="eval-title"
+                >
+                    <div>
+                        <span class="eyebrow">02 / Check the gateway</span>
+                        <h2 id="eval-title">
+                            Put the tools through their tests.
+                        </h2>
+                        <p>
+                            Run 39 checks across billing, outages, orders and
+                            support. Each check compares an actual result with
+                            an expected one.
+                        </p>
+                        <div class="actions">
+                            <button id="evaluate">Run evaluations</button>
+                        </div>
+                        <p id="eval-summary" class="status" role="status">
+                            Ready to run. No model call required.
+                        </p>
+                        <p id="model-score" class="fine">
+                            These scripted checks test the gateway. The recorded
+                            agent run below tests model choices.
+                        </p>
+                    </div>
+                    <div>
+                        <div
+                            id="dimensions"
+                            aria-label="Six evaluation dimensions"
+                        >
+                            <p>
+                                Results cover tool arguments, multi-step tasks,
+                                descriptions, MCP integration, security and
+                                reliability.
+                            </p>
+                        </div>
+                        <details>
+                            <summary>Results by telecom domain</summary>
+                            <div class="table-scroll">
+                                <table>
+                                    <caption class="fine">
+                                        Checks passed / checks run
+                                    </caption>
+                                    <thead>
+                                        <tr>
+                                            <th scope="col">Domain</th>
+                                            <th scope="col">Result</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="domains">
+                                        <tr>
+                                            <td colspan="2">
+                                                Run the evaluations to see
+                                                results.
+                                            </td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </details>
+                        <details>
+                            <summary>Method and scenario evidence</summary>
+                            <p id="eval-meta" class="details">
+                                Isolated synthetic data. Timings describe this
+                                test run, not production availability.
+                            </p>
+                            <pre id="evidence" tabindex="0">
+Each scenario records its expected and actual result.</pre
+                            >
+                        </details>
+                    </div>
+                </section>
+            </div>
+            <section
+                class="model-band"
+                id="model-evaluations"
+                aria-labelledby="model-title"
+            >
+                <div class="wrap">
+                    <div class="model-layout">
+                        <div>
+                            <span class="eyebrow">03 / Check the agent</span>
+                            <h2 id="model-title">
+                                Can a model choose the right tools?
+                            </h2>
+                            <p>
+                                We gave Azure OpenAI gpt-5.4-mini 12 telecom
+                                requests and the real tool catalogue. It called
+                                the gateway to complete them.
+                            </p>
+                            <p class="fine">
+                                One extra invoice lookup reduced the exact-plan
+                                score. The requested ticket was still created.
+                            </p>
+                        </div>
+                        <div
+                            id="model-metrics"
+                            class="stats"
+                            aria-label="Recorded model scores"
+                        ></div>
+                    </div>
+                    <details>
+                        <summary>
+                            Read the model run, limits and evidence
+                        </summary>
+                        <p id="model-meta" class="details" role="status">
+                            Loading recorded evidence…
+                        </p>
+                        <p id="model-limits" class="fine"></p>
+                        <p class="fine">
+                            Argument checks cover schemas, account scope and
+                            labeled fields. They do not judge every word in a
+                            generated ticket. Twelve prompts are regression
+                            evidence, not a general accuracy claim.
+                        </p>
+                        <pre id="model-evidence" tabindex="0"></pre>
+                    </details>
+                </div>
+            </section>
+            <section
+                class="wrap connect-banner"
+                aria-labelledby="connect-title"
+            >
+                <div>
+                    <span class="eyebrow">Next / Use your own agent</span>
+                    <h2 id="connect-title">
+                        Ask in a chat. Let the agent call the tool.
+                    </h2>
+                    <p>
+                        Follow the setup guide, copy a temporary configuration
+                        and try your first billing question.
+                    </p>
+                    <p class="fine">
+                        MCP endpoint: <code id="mcp-url">/mcp/</code>
+                    </p>
+                </div>
+                <a class="button" href="/connect">Set up an agent →</a>
+            </section>
+        </main>
+        <footer>
+            <div class="wrap">
+                <span>Built by Arshad · Telecom AI Gateway</span
+                ><span>Fictional accounts. Working policy checks.</span>
+            </div>
+        </footer>
+    </body>
+</html>

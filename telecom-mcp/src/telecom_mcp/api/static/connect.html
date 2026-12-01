@@ -1,0 +1,340 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8" />
+        <meta name="viewport" content="width=device-width,initial-scale=1" />
+        <meta
+            name="description"
+            content="A beginner's guide to connecting an AI agent to the Telecom MCP gateway."
+        />
+        <title>Connect your AI agent | Telecom AI Gateway</title>
+        <link rel="stylesheet" href="/site.css" />
+        <script src="/connect.js" defer></script>
+    </head>
+    <body>
+        <a class="skip" href="#content">Skip to content</a>
+        <header>
+            <nav class="wrap main-nav" aria-label="Main">
+                <a class="brand" href="/"
+                    ><span class="brand-mark" aria-hidden="true"></span>TELECOM
+                    / AI GATEWAY</a
+                >
+                <div>
+                    <a href="/#try">Try it</a
+                    ><a href="/connect" aria-current="page">Connect an agent</a
+                    ><a href="/docs">How it works</a
+                    ><a href="https://github.com/arshad98333/telecom-ai-gateway"
+                        >GitHub ↗</a
+                    >
+                </div>
+            </nav>
+        </header>
+        <main class="wrap" id="content">
+            <section class="guide-title">
+                <span class="eyebrow">Setup guide / No server to install</span>
+                <h1>Connect your agent.<br />Ask your first question.</h1>
+                <p class="lead">
+                    MCP lets an AI app use tools outside its chat. Here, those
+                    tools can check a bill or an outage for a fictional
+                    customer.
+                </p>
+                <div class="diagram" aria-label="Connection overview">
+                    <b>You ask a question</b><span>→</span
+                    ><b>Your AI app calls this gateway</b><span>→</span
+                    ><b>You get an answer</b>
+                </div>
+            </section>
+            <div class="guide-layout">
+                <div class="steps">
+                    <section class="step">
+                        <div class="step-body">
+                            <h2>Open an AI app that supports MCP</h2>
+                            <p>
+                                This walkthrough uses a Cursor-compatible
+                                <code>mcp.json</code> file. Sign in to your AI
+                                app, open a folder and use its Agent mode. Model
+                                access comes from your app's plan.
+                            </p>
+                            <p class="fine">
+                                Your app needs remote MCP over HTTP and a custom
+                                Authorization header. OAuth-only clients cannot
+                                use this demo login.
+                            </p>
+                            <details>
+                                <summary>Using a different app?</summary>
+                                <p class="fine">
+                                    Add a remote / streamable HTTP MCP server.
+                                    Use the server URL and header shown in step
+                                    2. Configuration formats vary: do not paste
+                                    the JSON into a client with a different
+                                    schema.
+                                </p>
+                            </details>
+                        </div>
+                    </section>
+                    <section class="step">
+                        <div class="step-body">
+                            <h2>Create a temporary access pass</h2>
+                            <p>
+                                This pass only opens fictional account
+                                <code>CX-1234</code>. It expires after 10
+                                minutes. Keep this tab open while you set up.
+                            </p>
+                            <div class="actions">
+                                <button id="generate">
+                                    Create demo configuration</button
+                                ><button class="secondary" id="clear" disabled>
+                                    Clear pass
+                                </button>
+                            </div>
+                            <p
+                                id="credential-status"
+                                class="status"
+                                role="status"
+                            >
+                                No pass has been created.
+                            </p>
+                            <label for="configuration"
+                                >Your MCP configuration</label
+                            ><textarea
+                                id="configuration"
+                                readonly
+                                spellcheck="false"
+                                autocomplete="off"
+                                aria-describedby="config-help"
+                            >
+Create a configuration to see it here.</textarea
+                            >
+                            <p id="config-help" class="fine">
+                                The pass stays in this page's memory until you
+                                clear it, reload or it expires. Copying it
+                                places it on your clipboard; saving it stores it
+                                in your local file. Never commit that file or
+                                share the pass.
+                            </p>
+                            <div class="actions">
+                                <button id="copy" disabled>
+                                    Copy configuration</button
+                                ><button id="test" class="secondary" disabled>
+                                    Test this connection
+                                </button>
+                            </div>
+                            <p
+                                id="connection-status"
+                                class="status"
+                                role="status"
+                            ></p>
+                            <details>
+                                <summary>Manual server settings</summary>
+                                <dl class="manual-fields">
+                                    <dt>Transport</dt>
+                                    <dd>Streamable HTTP</dd>
+                                    <dt>Server URL</dt>
+                                    <dd><code id="server-url"></code></dd>
+                                    <dt>Header name</dt>
+                                    <dd><code>Authorization</code></dd>
+                                    <dt>Header value</dt>
+                                    <dd>
+                                        <code>Bearer</code>, a space, then the
+                                        token from the configuration above.
+                                    </dd>
+                                </dl>
+                            </details>
+                        </div>
+                    </section>
+                    <section class="step">
+                        <div class="step-body">
+                            <h2>Save the configuration in your AI app</h2>
+                            <p>
+                                For Cursor-compatible clients, open your
+                                user-level <code>~/.cursor/mcp.json</code>. On
+                                Windows, that means
+                                <code>C:\Users\YOUR_NAME\.cursor\mcp.json</code
+                                >. Create the folder and file if they do not
+                                exist.
+                            </p>
+                            <p>
+                                Paste the configuration and save. If you already
+                                have servers in this file, add only the
+                                <code>telecom</code> entry inside your existing
+                                <code>mcpServers</code> object.
+                            </p>
+                            <p class="fine">
+                                Use a plain text editor. Make sure the file ends
+                                in <code>.json</code>, not
+                                <code>.json.txt</code>. A user-level file keeps
+                                the pass outside your project repository.
+                            </p>
+                            <details>
+                                <summary>
+                                    What do the braces and header mean?
+                                </summary>
+                                <p class="fine">
+                                    JSON is a settings format.
+                                    <code>mcpServers</code> lists your tool
+                                    connections. <code>url</code> tells the app
+                                    where to connect. The
+                                    <code>Authorization</code> header carries
+                                    your temporary access pass.
+                                </p>
+                            </details>
+                        </div>
+                    </section>
+                    <section class="step">
+                        <div class="step-body">
+                            <h2>Reload the server and check its tools</h2>
+                            <p>
+                                Open your app's MCP settings and refresh or
+                                enable the <code>telecom</code> server. If it
+                                does not appear, restart the app. Look for
+                                <strong>8 available tools</strong>.
+                            </p>
+                            <p>
+                                Allow the tools in your Agent chat when the app
+                                asks. Start with a read-only question:
+                            </p>
+                            <pre tabindex="0">
+For customer CX-1234, use the telecom tools to show my outstanding balance.</pre
+                            >
+                            <p class="fine">
+                                Expected: a balance of
+                                <strong>£63.00 GBP</strong>. The wording may
+                                vary with your model. The connection test on
+                                this page checks the server and pass; it cannot
+                                check settings inside your AI app.
+                            </p>
+                        </div>
+                    </section>
+                    <section class="step">
+                        <div class="step-body">
+                            <h2>Try a task with more than one step</h2>
+                            <ul class="prompt-list">
+                                <li>
+                                    “Check my router order ORD-9001 for customer
+                                    CX-1234.”<span
+                                        >The agent should use the order tool and
+                                        explain the returned status.</span
+                                    >
+                                </li>
+                                <li>
+                                    “For CX-1234, check the broadband outage and
+                                    my invoice, then request £4.50 compensation
+                                    for the outage.”<span
+                                        >The result should be a pending approval
+                                        request. No money is refunded.</span
+                                    >
+                                </li>
+                                <li>
+                                    “Show me the account for CX-5555.”<span
+                                        >Access should be refused. Your pass
+                                        only covers CX-1234.</span
+                                    >
+                                </li>
+                            </ul>
+                            <p class="fine">
+                                When the pass expires, repeat steps 2–4 with the
+                                new configuration. Remove the temporary pass
+                                from your local file when you finish.
+                            </p>
+                        </div>
+                    </section>
+                </div>
+                <aside class="guide-aside" aria-label="Before you begin">
+                    <h2>What you need</h2>
+                    <p>
+                        An MCP-compatible AI app, model access in that app and a
+                        text editor. You do not need Python, Docker or an Azure
+                        account.
+                    </p>
+                    <hr />
+                    <h2>Want to try it first?</h2>
+                    <p>
+                        <a href="/#try">Use the browser demo →</a><br />No
+                        client setup required.
+                    </p>
+                    <h2>What can the agent do?</h2>
+                    <p>
+                        Read account, service, order, invoice and network
+                        details. Create support tickets and request refund
+                        approval.
+                    </p>
+                    <p>
+                        All data is fictional. Writes are temporary. Refunds are
+                        never paid.
+                    </p>
+                    <a href="/docs#architecture">See the architecture →</a>
+                </aside>
+            </div>
+            <section class="guide-end" aria-labelledby="help-title">
+                <h2 id="help-title">If something does not connect</h2>
+                <details>
+                    <summary>401 / Unauthorized</summary>
+                    <p>
+                        The pass may have expired. Create a new configuration,
+                        save it in your AI app and reload its MCP server. Check
+                        the header includes <code>Bearer</code> followed by a
+                        space and the whole token.
+                    </p>
+                </details>
+                <details>
+                    <summary>No tools appear</summary>
+                    <p>
+                        Check the URL ends in <code>/mcp/</code>, your JSON is
+                        valid and the server is enabled. Try “Test this
+                        connection” above. If that succeeds, check the app
+                        supports custom Bearer headers over streamable HTTP.
+                    </p>
+                </details>
+                <details>
+                    <summary>
+                        403 / Forbidden, or another account is refused
+                    </summary>
+                    <p>
+                        A customer pass cannot read privileged metrics or
+                        another customer's account. Use CX-1234. This
+                        restriction is an expected policy check.
+                    </p>
+                </details>
+                <details>
+                    <summary>429 / Too many requests</summary>
+                    <p>
+                        The public demo shares a rate limit across visitors.
+                        Wait a minute, then retry once.
+                    </p>
+                </details>
+                <details>
+                    <summary>The app asks for an OAuth login</summary>
+                    <p>
+                        This demo issues a manual Bearer pass, not an OAuth
+                        login. Use a client that accepts a custom Authorization
+                        header. A successful browser login alone will not
+                        connect it.
+                    </p>
+                </details>
+                <p class="fine">
+                    Client settings may change. Check the
+                    <a href="https://cursor.com/docs/mcp"
+                        >client's MCP documentation</a
+                    >
+                    for the latest configuration format.
+                    <a href="/docs#glossary"
+                        >Read the plain-language glossary →</a
+                    >
+                </p>
+                <noscript
+                    ><p>
+                        This page needs JavaScript to create a pass. The
+                        <a href="/docs#connect">command-line example</a> also
+                        works.
+                    </p></noscript
+                >
+            </section>
+        </main>
+        <footer>
+            <div class="wrap">
+                <span>Built by Arshad · Telecom AI Gateway</span
+                ><span>Fictional accounts. Working policy checks.</span>
+            </div>
+        </footer>
+    </body>
+</html>

@@ -38,9 +38,27 @@ async def test_demo_requires_identity_and_exposes_only_synthetic_summary() -> No
         for path in ["/docs", "/docs/"]:
             docs = await client.get(path)
             assert docs.status_code == 200
-            assert "One gateway. Two backend modes." in docs.text
+            assert "The gateway and the systems behind it." in docs.text
             assert "frame-ancestors 'none'" in docs.headers["content-security-policy"]
         assert (await client.get("/docs.css")).headers["content-type"].startswith("text/css")
+        for path in ["/connect", "/connect/"]:
+            guide = await client.get(path)
+            assert guide.status_code == 200
+            assert 'id="configuration"' in guide.text and "readonly" in guide.text
+            guide_text = " ".join(guide.text.split())
+            assert "Bearer" in guide_text and "10 minutes" in guide_text
+            assert "frame-ancestors 'none'" in guide.headers["content-security-policy"]
+        for path, media_type in {
+            "/site.css": "text/css",
+            "/site.js": "text/javascript",
+            "/connect.js": "text/javascript",
+            "/fraunces.ttf": "font/ttf",
+        }.items():
+            asset = await client.get(path)
+            assert asset.status_code == 200
+            assert asset.headers["content-type"].startswith(media_type)
+            assert asset.headers["x-content-type-options"] == "nosniff"
+        assert (await client.get("/settings.py")).status_code == 404
         for header in [{}, {"Authorization": "Bearer x.y.z"}]:
             assert (await client.post("/mcp/", headers=header, json={})).status_code == 401
             assert (await client.get("/metrics", headers=header)).status_code == 401

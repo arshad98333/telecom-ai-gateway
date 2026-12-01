@@ -1,52 +1,706 @@
 <!doctype html>
 <html lang="en">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>How it works — Telecom AI Gateway</title><link rel="stylesheet" href="/docs.css"></head>
-<body><a class="skip" href="#content">Skip to content</a>
-<header><nav class="wrap" aria-label="Main"><a class="brand" href="/">TELECOM / AI GATEWAY</a><div><a href="/">Try the demo</a><a href="/#evaluations">Evaluations</a><a href="https://github.com/arshad98333/telecom-ai-gateway">GitHub ↗</a></div></nav></header>
-<div class="wrap layout"><aside><p class="eyebrow">Field guide / 01</p><nav aria-label="Documentation"><a href="#overview">The idea, in a minute</a><a href="#journey">A customer's journey</a><a href="#architecture">Architecture</a><a href="#decisions">Why these choices?</a><a href="#lifecycle">From data to ownership</a><a href="#quality">What we measure</a><a href="#connect">Connect an AI agent</a><a href="#operations">Run &amp; maintain it</a><a href="#glossary">Plain-language glossary</a></nav></aside>
-<main id="content">
-<section id="overview"><span class="eyebrow">Understand the system</span><h1>A helpful AI agent.<br>A careful front desk.</h1><p class="lead">An AI agent can understand a customer's request. This gateway decides which telecom tools it may use, checks each action, and records what happened.</p><p>Think of it as a front desk between an assistant and a telecom company's systems. The assistant can ask about a bill or an outage. The front desk checks its identity, limits it to the right account, and sends sensitive requests for human approval.</p><div class="notice"><strong>What is running here?</strong><p>A working MCP gateway with fictional accounts and temporary writes. You can inspect a £63 bill, track a router, open a ticket and request £4.50 compensation. No money moves. The hosted demo does not include an AI model; your MCP client supplies one.</p></div></section>
+    <head>
+        <meta charset="utf-8" />
+        <meta name="viewport" content="width=device-width,initial-scale=1" />
+        <title>How it works — Telecom AI Gateway</title>
+        <link rel="stylesheet" href="/site.css" />
+        <link rel="stylesheet" href="/docs.css" />
+    </head>
+    <body>
+        <a class="skip" href="#content">Skip to content</a>
+        <header>
+            <nav class="wrap main-nav" aria-label="Main">
+                <a class="brand" href="/"
+                    ><span class="brand-mark" aria-hidden="true"></span>TELECOM
+                    / AI GATEWAY</a
+                >
+                <div>
+                    <a href="/#try">Try it</a
+                    ><a href="/connect">Connect an agent</a
+                    ><a href="/docs" aria-current="page">How it works</a
+                    ><a href="https://github.com/arshad98333/telecom-ai-gateway"
+                        >GitHub ↗</a
+                    >
+                </div>
+            </nav>
+        </header>
+        <div class="wrap layout">
+            <aside>
+                <p class="eyebrow">Field guide / 01</p>
+                <nav aria-label="Documentation">
+                    <a href="#overview">The idea, in a minute</a
+                    ><a href="#journey">A customer's journey</a
+                    ><a href="#architecture">Architecture</a
+                    ><a href="#decisions">Why these choices?</a
+                    ><a href="#lifecycle">From data to ownership</a
+                    ><a href="#quality">What we measure</a
+                    ><a href="#connect">Connect an AI agent</a
+                    ><a href="#operations">Run &amp; maintain it</a
+                    ><a href="#glossary">Plain-language glossary</a>
+                </nav>
+            </aside>
+            <main id="content">
+                <section id="overview">
+                    <span class="eyebrow">Understand the system</span>
+                    <h1>How a question becomes a tool call.</h1>
+                    <p class="lead">
+                        An AI agent can understand a customer's request. This
+                        gateway decides which telecom tools it may use, checks
+                        each action, and records what happened.
+                    </p>
+                    <p>
+                        The agent picks a tool. The gateway checks account
+                        access and inputs before running it. A refund request
+                        goes to a human for approval.
+                    </p>
+                    <div class="notice">
+                        <strong>What is running here?</strong>
+                        <p>
+                            A working MCP gateway with fictional accounts and
+                            temporary writes. You can inspect a £63 bill, track
+                            a router, open a ticket and request £4.50
+                            compensation. No money moves. The hosted demo does
+                            not include an AI model; your MCP client supplies
+                            one.
+                        </p>
+                    </div>
+                </section>
 
-<section id="journey"><span class="eyebrow">01 / Follow one request</span><h2>“My broadband is down. Can I get compensation?”</h2><p>The customer makes one request. A connected agent can use several tools to gather evidence before asking for approval. The evaluation suite runs this sequence as a reproducible script.</p>
-<ol class="journey"><li><b>1. Identify the customer</b><span>A short-lived access pass says “CX-1234, customer.” It does not grant access to anyone else's account.</span></li><li><b>2. Check the network</b><span><code>get_network_status</code> returns the affected area and incident. The agent has evidence of the outage.</span></li><li><b>3. Check the bill</b><span><code>get_invoice_summary</code> supplies an invoice reference. The next action uses that returned reference.</span></li><li><b>4. Request £4.50 compensation</b><span><code>request_refund_approval</code> validates the amount and creates a pending request. A repeated request uses the same key.</span></li><li><b>5. Explain the result honestly</b><span>“Your request is awaiting supervisor approval. No money has been refunded.” Payment execution is not implemented in v1.</span></li></ol>
-<div class="branch"><div><b>Allowed path</b><p>Your account → valid amount → approval request → audit evidence</p></div><div><b>Refused path</b><p>Another account, forged pass or excessive amount → clear refusal → no business action</p></div></div></section>
+                <section id="journey">
+                    <span class="eyebrow">01 / Follow one request</span>
+                    <h2>“My broadband is down. Can I get compensation?”</h2>
+                    <p>
+                        The customer makes one request. A connected agent can
+                        use several tools to gather evidence before asking for
+                        approval. The evaluation suite runs this sequence as a
+                        reproducible script.
+                    </p>
+                    <ol class="journey">
+                        <li>
+                            <b>1. Identify the customer</b
+                            ><span
+                                >A short-lived access pass says “CX-1234,
+                                customer.” It does not grant access to anyone
+                                else's account.</span
+                            >
+                        </li>
+                        <li>
+                            <b>2. Check the network</b
+                            ><span
+                                ><code>get_network_status</code> returns the
+                                affected area and incident. The agent has
+                                evidence of the outage.</span
+                            >
+                        </li>
+                        <li>
+                            <b>3. Check the bill</b
+                            ><span
+                                ><code>get_invoice_summary</code> supplies an
+                                invoice reference. The next action uses that
+                                returned reference.</span
+                            >
+                        </li>
+                        <li>
+                            <b>4. Request £4.50 compensation</b
+                            ><span
+                                ><code>request_refund_approval</code> validates
+                                the amount and creates a pending request. A
+                                repeated request uses the same key.</span
+                            >
+                        </li>
+                        <li>
+                            <b>5. Explain the result honestly</b
+                            ><span
+                                >“Your request is awaiting supervisor approval.
+                                No money has been refunded.” Payment execution
+                                is not implemented in v1.</span
+                            >
+                        </li>
+                    </ol>
+                    <div class="branch">
+                        <div>
+                            <b>Allowed path</b>
+                            <p>
+                                Your account → valid amount → approval request →
+                                audit evidence
+                            </p>
+                        </div>
+                        <div>
+                            <b>Refused path</b>
+                            <p>
+                                Another account, forged pass or excessive amount
+                                → clear refusal → no business action
+                            </p>
+                        </div>
+                    </div>
+                </section>
 
-<section id="architecture"><span class="eyebrow">02 / Architecture</span><h2>One gateway. Two backend modes.</h2><p>The policy checks are real in both modes. The source of business data changes. The public portfolio uses the synthetic mode.</p>
-<figure class="architecture"><div class="node client"><small>Outside the service</small><b>Customer → AI agent / MCP client</b><span>The client supplies the model and customer intent.</span></div><div class="arrow">↓ HTTPS · Bearer token · MCP JSON-RPC</div><div class="boundary"><span class="boundary-label">Azure Container Apps · public portfolio</span><div class="node gateway"><b>Python MCP gateway</b><span>Identity → account scope → input checks → rate limits → safe replay → tool execution</span></div><div class="arrow">↓ Fake backend adapter</div><div class="node"><b>Bundled fictional telecom data</b><span>Accounts · services · orders · bills · incidents<br>Temporary tickets and approval requests</span></div><div class="sidecar"><span>Audit records</span><span>Live counters</span><span>Isolated evaluations</span><span>Demo + /docs</span></div></div><div class="arrow alternate">Alternative configured backend ↓ <strong>Repository integration path; not the public demo</strong></div><div class="branch"><div class="node"><b>FastAPI middleware</b><span>Business rules · approval state · service identity</span></div><div class="node"><b>MongoDB replica set</b><span>Persistent business state · transactions · outbox</span></div></div><figcaption>Gateway → middleware → MongoDB is tested separately in CI. Redis, external OIDC/JWKS and telemetry are required/configurable for a shared production deployment; the public single-replica demo uses local signed tokens and memory.</figcaption></figure>
-<h3>Why the boundary matters</h3><p>The model proposes actions. Server-side code decides whether to execute them. A persuasive prompt cannot grant a new role or another customer's account. Tool results remain untrusted data; the agent must not treat text inside a ticket as an instruction.</p></section>
+                <section id="architecture">
+                    <span class="eyebrow">02 / Architecture</span>
+                    <h2>The gateway and the systems behind it.</h2>
+                    <p>
+                        The policy checks are real in both modes. The source of
+                        business data changes. The public portfolio uses the
+                        synthetic mode.
+                    </p>
+                    <figure class="architecture">
+                        <div class="node client">
+                            <small>Outside the service</small
+                            ><b>Customer → AI agent / MCP client</b
+                            ><span
+                                >The client supplies the model and customer
+                                intent.</span
+                            >
+                        </div>
+                        <div class="arrow">
+                            ↓ HTTPS · Bearer token · MCP JSON-RPC
+                        </div>
+                        <div class="boundary">
+                            <span class="boundary-label"
+                                >Azure Container Apps · public portfolio</span
+                            >
+                            <div class="node gateway">
+                                <b>Python MCP gateway</b
+                                ><span
+                                    >Identity → account scope → input checks →
+                                    rate limits → safe replay → tool
+                                    execution</span
+                                >
+                            </div>
+                            <div class="arrow">↓ Fake backend adapter</div>
+                            <div class="node">
+                                <b>Bundled fictional telecom data</b
+                                ><span
+                                    >Accounts · services · orders · bills ·
+                                    incidents<br />Temporary tickets and
+                                    approval requests</span
+                                >
+                            </div>
+                            <div class="sidecar">
+                                <span>Audit records</span
+                                ><span>Live counters</span
+                                ><span>Isolated evaluations</span
+                                ><span>Demo + /docs</span>
+                            </div>
+                        </div>
+                        <div class="arrow alternate">
+                            Alternative configured backend ↓
+                            <strong
+                                >Repository integration path; not the public
+                                demo</strong
+                            >
+                        </div>
+                        <div class="branch">
+                            <div class="node">
+                                <b>FastAPI middleware</b
+                                ><span
+                                    >Business rules · approval state · service
+                                    identity</span
+                                >
+                            </div>
+                            <div class="node">
+                                <b>MongoDB replica set</b
+                                ><span
+                                    >Persistent business state · transactions ·
+                                    outbox</span
+                                >
+                            </div>
+                        </div>
+                        <figcaption>
+                            Gateway → middleware → MongoDB is tested separately
+                            in CI. Redis, external OIDC/JWKS and telemetry are
+                            required/configurable for a shared production
+                            deployment; the public single-replica demo uses
+                            local signed tokens and memory.
+                        </figcaption>
+                    </figure>
+                    <h3>Why the boundary matters</h3>
+                    <p>
+                        The model proposes actions. Server-side code decides
+                        whether to execute them. A persuasive prompt cannot
+                        grant a new role or another customer's account. Tool
+                        results remain untrusted data; the agent must not treat
+                        text inside a ticket as an instruction.
+                    </p>
+                </section>
 
-<section id="decisions"><span class="eyebrow">03 / Engineering judgment</span><h2>Why choose X over Y?</h2><p>These are choices for this project's scope. Each one has a cost as well as a benefit.</p><div class="table-scroll"><table><caption>Architecture tradeoffs</caption><thead><tr><th>Choice</th><th>Why it fits</th><th>Alternative &amp; cost</th></tr></thead><tbody>
-<tr><td>MCP for agent tools</td><td>A client can discover typed tools and call them through a common protocol.</td><td>Custom REST works well for fixed apps. MCP adds SDK/protocol compatibility work; the middleware still uses HTTP.</td></tr>
-<tr><td>Server checks every call</td><td>Account ownership and money limits stay enforceable regardless of model output.</td><td>Prompt-only rules are easier to write, but cannot serve as authorization.</td></tr>
-<tr><td>Gateway + middleware</td><td>Agent-facing policy and business state have distinct responsibilities. The middleware is the only persistent writer.</td><td>A single service is simpler to operate. Two services add network failures, authentication and tracing work.</td></tr>
-<tr><td>Python, Pydantic &amp; FastAPI</td><td>Typed schemas validate calls and generate contracts in the same ecosystem as the MCP SDK.</td><td>TypeScript is a strong full-stack alternative. Python adds a separate language alongside the React operations console.</td></tr>
-<tr><td>MongoDB transactions + outbox</td><td>A ticket, its replay record and its event can commit together. Tenant-first indexes match the document model.</td><td>PostgreSQL offers strong relational constraints. MongoDB needs a replica set and deliberate indexes; it is not automatically simpler.</td></tr>
-<tr><td>Container Apps for this demo</td><td>Managed HTTPS ingress and container revisions support deploy, probe and rollback with little cluster administration.</td><td>AKS offers more control but adds cluster operations. One warm replica reduces cold starts but has a running cost and no replica redundancy.</td></tr>
-<tr><td>Synthetic public demo</td><td>Visitors can test policy and failure cases without exposing real customers or billing systems.</td><td>Real OSS/BSS integrations would prove operational fidelity, but need credentials, contracts, persistent state and reconciliation.</td></tr>
-<tr><td>Human approval before execution</td><td>Refund intent is recorded without allowing an agent to transfer funds.</td><td>Autonomous payment is faster but needs financial controls. V1 does not execute payments even after approval.</td></tr>
-</tbody></table></div><p><a href="https://github.com/arshad98333/telecom-ai-gateway/tree/development/docs/decisions">Read the original architecture decision records ↗</a></p></section>
+                <section id="decisions">
+                    <span class="eyebrow">03 / Engineering judgment</span>
+                    <h2>The choices behind the build</h2>
+                    <details>
+                        <summary>Compare the architecture choices</summary>
+                        <p>
+                            These are choices for this project's scope. Each one
+                            has a cost as well as a benefit.
+                        </p>
+                        <div class="table-scroll">
+                            <table>
+                                <caption>
+                                    Architecture tradeoffs
+                                </caption>
+                                <thead>
+                                    <tr>
+                                        <th>Choice</th>
+                                        <th>Why it fits</th>
+                                        <th>Alternative &amp; cost</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr>
+                                        <td>MCP for agent tools</td>
+                                        <td>
+                                            A client can discover typed tools
+                                            and call them through a common
+                                            protocol.
+                                        </td>
+                                        <td>
+                                            Custom REST works well for fixed
+                                            apps. MCP adds SDK/protocol
+                                            compatibility work; the middleware
+                                            still uses HTTP.
+                                        </td>
+                                    </tr>
+                                    <tr>
+                                        <td>Server checks every call</td>
+                                        <td>
+                                            Account ownership and money limits
+                                            stay enforceable regardless of model
+                                            output.
+                                        </td>
+                                        <td>
+                                            Prompt-only rules are easier to
+                                            write, but cannot serve as
+                                            authorization.
+                                        </td>
+                                    </tr>
+                                    <tr>
+                                        <td>Gateway + middleware</td>
+                                        <td>
+                                            Agent-facing policy and business
+                                            state have distinct
+                                            responsibilities. The middleware is
+                                            the only persistent writer.
+                                        </td>
+                                        <td>
+                                            A single service is simpler to
+                                            operate. Two services add network
+                                            failures, authentication and tracing
+                                            work.
+                                        </td>
+                                    </tr>
+                                    <tr>
+                                        <td>Python, Pydantic &amp; FastAPI</td>
+                                        <td>
+                                            Typed schemas validate calls and
+                                            generate contracts in the same
+                                            ecosystem as the MCP SDK.
+                                        </td>
+                                        <td>
+                                            TypeScript is a strong full-stack
+                                            alternative. Python adds a separate
+                                            language alongside the React
+                                            operations console.
+                                        </td>
+                                    </tr>
+                                    <tr>
+                                        <td>MongoDB transactions + outbox</td>
+                                        <td>
+                                            A ticket, its replay record and its
+                                            event can commit together.
+                                            Tenant-first indexes match the
+                                            document model.
+                                        </td>
+                                        <td>
+                                            PostgreSQL offers strong relational
+                                            constraints. MongoDB needs a replica
+                                            set and deliberate indexes; it is
+                                            not automatically simpler.
+                                        </td>
+                                    </tr>
+                                    <tr>
+                                        <td>Container Apps for this demo</td>
+                                        <td>
+                                            Managed HTTPS ingress and container
+                                            revisions support deploy, probe and
+                                            rollback with little cluster
+                                            administration.
+                                        </td>
+                                        <td>
+                                            AKS offers more control but adds
+                                            cluster operations. One warm replica
+                                            reduces cold starts but has a
+                                            running cost and no replica
+                                            redundancy.
+                                        </td>
+                                    </tr>
+                                    <tr>
+                                        <td>Synthetic public demo</td>
+                                        <td>
+                                            Visitors can test policy and failure
+                                            cases without exposing real
+                                            customers or billing systems.
+                                        </td>
+                                        <td>
+                                            Real OSS/BSS integrations would
+                                            prove operational fidelity, but need
+                                            credentials, contracts, persistent
+                                            state and reconciliation.
+                                        </td>
+                                    </tr>
+                                    <tr>
+                                        <td>Human approval before execution</td>
+                                        <td>
+                                            Refund intent is recorded without
+                                            allowing an agent to transfer funds.
+                                        </td>
+                                        <td>
+                                            Autonomous payment is faster but
+                                            needs financial controls. V1 does
+                                            not execute payments even after
+                                            approval.
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                        <p>
+                            <a
+                                href="https://github.com/arshad98333/telecom-ai-gateway/tree/development/docs/decisions"
+                                >Read the original architecture decision records
+                                ↗</a
+                            >
+                        </p>
+                    </details>
+                </section>
 
-<section id="lifecycle"><span class="eyebrow">04 / From data to ownership</span><h2>Where each piece of AI engineering belongs</h2><dl class="lifecycle"><dt>Data ingestion</dt><dd>The demo loads bundled JSON fixtures. The integration mode reads telecom state through the middleware API. There is no scraping or training-data pipeline here.</dd><dt>Data cleaning</dt><dd>Pydantic validates IDs, currencies, dates and bounded inputs. Money uses decimal values. Idempotency prevents duplicate writes; it is not a bulk data-cleaning service.</dd><dt>Modeling</dt><dd>An external agent chooses tools using their descriptions and schemas. This repository provides the tools and policy layer; it does not train a model or run a RAG knowledge base.</dd><dt>Integration</dt><dd>MCP exposes tools to agents. FastAPI exposes business operations. The browser demo uses the same authenticated MCP HTTP route.</dd><dt>Monitoring</dt><dd>Live calls, failures, replay counts, approval handoffs and latency are measured. CI checks contracts; a scheduled probe checks deployed health and authorization. CSAT and model cost require additional data.</dd><dt>Ownership</dt><dd>Versioned decisions explain tradeoffs. CI evidence, deployment verification, rollback and restore procedures show how the system is maintained.</dd></dl></section>
+                <section id="lifecycle">
+                    <span class="eyebrow">04 / From data to ownership</span>
+                    <h2>Where each piece of AI engineering belongs</h2>
+                    <details>
+                        <summary>Follow the engineering lifecycle</summary>
+                        <dl class="lifecycle">
+                            <dt>Data ingestion</dt>
+                            <dd>
+                                The demo loads bundled JSON fixtures. The
+                                integration mode reads telecom state through the
+                                middleware API. There is no scraping or
+                                training-data pipeline here.
+                            </dd>
+                            <dt>Data cleaning</dt>
+                            <dd>
+                                Pydantic validates IDs, currencies, dates and
+                                bounded inputs. Money uses decimal values.
+                                Idempotency prevents duplicate writes; it is not
+                                a bulk data-cleaning service.
+                            </dd>
+                            <dt>Modeling</dt>
+                            <dd>
+                                An external agent chooses tools using their
+                                descriptions and schemas. This repository
+                                provides the tools and policy layer; it does not
+                                train a model or run a RAG knowledge base.
+                            </dd>
+                            <dt>Integration</dt>
+                            <dd>
+                                MCP exposes tools to agents. FastAPI exposes
+                                business operations. The browser demo uses the
+                                same authenticated MCP HTTP route.
+                            </dd>
+                            <dt>Monitoring</dt>
+                            <dd>
+                                Live calls, failures, replay counts, approval
+                                handoffs and latency are measured. CI checks
+                                contracts; a scheduled probe checks deployed
+                                health and authorization. CSAT and model cost
+                                require additional data.
+                            </dd>
+                            <dt>Ownership</dt>
+                            <dd>
+                                Versioned decisions explain tradeoffs. CI
+                                evidence, deployment verification, rollback and
+                                restore procedures show how the system is
+                                maintained.
+                            </dd>
+                        </dl>
+                    </details>
+                </section>
 
-<section id="quality"><span class="eyebrow">05 / Evidence over claims</span><h2>Six lenses on quality</h2><p><a href="/#evaluations">Run the evaluation dashboard →</a> Each check includes an expected result, an actual result and a pass/fail decision. Tests use isolated synthetic data, separate from visitor counters.</p><div class="cards"><article><h3>Tool selection &amp; arguments</h3><p>Does a call use a valid schema and produce the expected telecom result? Model selection accuracy requires an actual model run against labeled customer prompts; scripted calls do not measure it.</p></article><article><h3>Multi-step completion</h3><p>Can outage evidence and invoice data lead to a pending compensation request? Can a router enquiry become one ticket despite a retry? These are scripted journeys.</p></article><article><h3>Description clarity</h3><p>A transparent rubric checks purpose, customer scope, write-key guidance and approval language. This detects missing guidance; it does not establish human comprehension.</p></article><article><h3>Protocol &amp; integration</h3><p>Initialize, discover tools, call them and handle invalid requests through the real MCP SDK and HTTP stack. Public HTTPS is checked after deployment.</p></article><article><h3>Security boundaries</h3><p>Reject forged identities, another customer's account, excessive refunds and customer access to privileged metrics.</p></article><article><h3>Production reliability</h3><p>Check readiness and repeated-write safety. CI also covers cancellation, circuit breakers and transactions. Small synthetic runs cannot establish production availability or capacity.</p></article></div>
-<h3>Read the KPIs correctly</h3><p><strong>Pass rate</strong> = passing assertions ÷ executed assertions. <strong>Journey completion</strong> = journeys satisfying every final-state assertion ÷ journeys attempted. <strong>Duplicate prevention</strong> counts safe replays, not estimated money saved. <strong>p95</strong> is the nearest-rank duration of timed synthetic scenarios on that run; it includes some multi-call journeys and is not a per-request latency SLO.</p><p>The dashboard also publishes a dated <strong>Azure OpenAI gpt-5.4-mini</strong> run on 12 authored prompts: 11/12 exact tool plans, 10/10 argument checks, 2/2 multi-step journeys and 12/12 requested outcomes. One extra invoice lookup lowers exact-plan accuracy while preserving completion. These small-sample scores are regression evidence, not a general accuracy claim. Customer satisfaction, first-contact resolution and financial savings need real outcomes and are not inferred from this demo.</p></section>
+                <section id="quality">
+                    <span class="eyebrow">05 / Evaluation methods</span>
+                    <h2>What the evaluations measure</h2>
+                    <p>
+                        <a href="/#evaluations"
+                            >Run the evaluation dashboard →</a
+                        >
+                        Each check includes an expected result, an actual result
+                        and a pass/fail decision. Tests use isolated synthetic
+                        data, separate from visitor counters.
+                    </p>
+                    <div class="quality-list">
+                        <details>
+                            <summary>Tool selection &amp; arguments</summary>
+                            <p>
+                                Does a call use a valid schema and produce the
+                                expected telecom result? Model selection
+                                accuracy requires an actual model run against
+                                labeled customer prompts; scripted calls do not
+                                measure it.
+                            </p>
+                        </details>
+                        <details>
+                            <summary>Multi-step completion</summary>
+                            <p>
+                                Can outage evidence and invoice data lead to a
+                                pending compensation request? Can a router
+                                enquiry become one ticket despite a retry? These
+                                are scripted journeys.
+                            </p>
+                        </details>
+                        <details>
+                            <summary>Description clarity</summary>
+                            <p>
+                                A transparent rubric checks purpose, customer
+                                scope, write-key guidance and approval language.
+                                This detects missing guidance; it does not
+                                establish human comprehension.
+                            </p>
+                        </details>
+                        <details>
+                            <summary>Protocol &amp; integration</summary>
+                            <p>
+                                Initialize, discover tools, call them and handle
+                                invalid requests through the real MCP SDK and
+                                HTTP stack. Public HTTPS is checked after
+                                deployment.
+                            </p>
+                        </details>
+                        <details>
+                            <summary>Security boundaries</summary>
+                            <p>
+                                Reject forged identities, another customer's
+                                account, excessive refunds and customer access
+                                to privileged metrics.
+                            </p>
+                        </details>
+                        <details>
+                            <summary>Production reliability</summary>
+                            <p>
+                                Check readiness and repeated-write safety. CI
+                                also covers cancellation, circuit breakers and
+                                transactions. Small synthetic runs cannot
+                                establish production availability or capacity.
+                            </p>
+                        </details>
+                    </div>
+                    <details>
+                        <summary>How to read the KPIs and model scores</summary>
+                        <p>
+                            <strong>Pass rate</strong> = passing assertions ÷
+                            executed assertions.
+                            <strong>Journey completion</strong> = journeys
+                            satisfying every final-state assertion ÷ journeys
+                            attempted.
+                            <strong>Duplicate prevention</strong> counts safe
+                            replays, not estimated money saved.
+                            <strong>p95</strong> is the nearest-rank duration of
+                            timed synthetic scenarios on that run; it includes
+                            some multi-call journeys and is not a per-request
+                            latency SLO.
+                        </p>
+                        <p>
+                            The dashboard also publishes a dated
+                            <strong>Azure OpenAI gpt-5.4-mini</strong> run on 12
+                            authored prompts: 11/12 exact tool plans, 10/10
+                            argument checks, 2/2 multi-step journeys and 12/12
+                            requested outcomes. One extra invoice lookup lowers
+                            exact-plan accuracy while preserving completion.
+                            These small-sample scores are regression evidence,
+                            not a general accuracy claim. Customer satisfaction,
+                            first-contact resolution and financial savings need
+                            real outcomes and are not inferred from this demo.
+                        </p>
+                    </details>
+                </section>
 
-<section id="connect"><span class="eyebrow">06 / Connect</span><h2>Bring an MCP-compatible agent</h2><ol><li>Request a temporary credential from <code>POST https://mcp.arshadify.online/demo/session</code>.</li><li>Configure streamable HTTP at <code>https://mcp.arshadify.online/mcp/</code> with <code>Authorization: Bearer &lt;access_token&gt;</code>.</li><li>Initialize the MCP session and list tools. Use customer <code>CX-1234</code>.</li><li>Try “What is my outstanding balance?” and “Check my router order ORD-9001.”</li></ol><p>The token expires after ten minutes. Obtain another when it expires. This is a demo credential endpoint, not an OAuth login flow; clients that require OAuth discovery need a manually configured Bearer token or a compatible bridge.</p><details><summary>Command-line example (PowerShell)</summary><pre>$session = Invoke-RestMethod -Method Post -Uri https://mcp.arshadify.online/demo/session
+                <section id="connect">
+                    <span class="eyebrow">06 / Connect</span>
+                    <h2>Connect your first agent</h2>
+                    <p>
+                        New to MCP? The setup guide creates your configuration
+                        and walks through your first question.
+                    </p>
+                    <p>
+                        <a class="button" href="/connect"
+                            >Open the setup guide →</a
+                        >
+                    </p>
+                    <details>
+                        <summary>Quick setup for developers</summary>
+                        <ol>
+                            <li>
+                                Request a temporary credential from
+                                <code
+                                    >POST
+                                    https://mcp.arshadify.online/demo/session</code
+                                >.
+                            </li>
+                            <li>
+                                Configure streamable HTTP at
+                                <code>https://mcp.arshadify.online/mcp/</code>
+                                with
+                                <code
+                                    >Authorization: Bearer
+                                    &lt;access_token&gt;</code
+                                >.
+                            </li>
+                            <li>
+                                Initialize the MCP session and list tools. Use
+                                customer <code>CX-1234</code>.
+                            </li>
+                            <li>
+                                Try “What is my outstanding balance?” and “Check
+                                my router order ORD-9001.”
+                            </li>
+                        </ol>
+                        <p>
+                            The token expires after ten minutes. Obtain another
+                            when it expires. This is a demo credential endpoint,
+                            not an OAuth login flow; clients that require OAuth
+                            discovery need a manually configured Bearer token or
+                            a compatible bridge.
+                        </p>
+                        <details>
+                            <summary>Command-line example (PowerShell)</summary>
+                            <pre>
+$session = Invoke-RestMethod -Method Post -Uri https://mcp.arshadify.online/demo/session
 $headers = @{
   Authorization = "Bearer $($session.access_token)"
   Accept = "application/json, text/event-stream"
 }
 $body = '{"jsonrpc":"2.0","id":1,"method":"tools/list"}'
 Invoke-RestMethod -Method Post -Uri https://mcp.arshadify.online/mcp/ `
-  -Headers $headers -ContentType application/json -Body $body</pre></details><p>Never commit the credential or paste it into a public issue. The browser demo keeps its credential only in memory.</p></section>
+  -Headers $headers -ContentType application/json -Body $body</pre
+                            >
+                        </details>
+                        <p>
+                            Never commit the credential or paste it into a
+                            public issue. The browser demo keeps its credential
+                            only in memory.
+                        </p>
+                    </details>
+                </section>
 
-<section id="operations"><span class="eyebrow">07 / Run &amp; maintain</span><h2>A repeatable path from source to service</h2><div class="flow"><span>Change code</span><span>→ Locked dependencies + checks</span><span>→ Immutable container</span><span>→ New revision</span><span>→ Health + auth + eval probe</span><span>→ Serve traffic or roll back</span></div><p>GitHub Actions authenticates to Azure with a federated identity. The deployment uses an image digest, verifies the live service and can restore the previous protected demo revision. The scheduled probe checks the deployed application independently.</p><pre>git clone https://github.com/arshad98333/telecom-ai-gateway.git
+                <section id="operations">
+                    <span class="eyebrow">07 / Run &amp; maintain</span>
+                    <h2>A repeatable path from source to service</h2>
+                    <details>
+                        <summary>
+                            Read the deployment and maintenance notes
+                        </summary>
+                        <div class="flow">
+                            <span>Change code</span
+                            ><span>→ Locked dependencies + checks</span
+                            ><span>→ Immutable container</span
+                            ><span>→ New revision</span
+                            ><span>→ Health + auth + eval probe</span
+                            ><span>→ Serve traffic or roll back</span>
+                        </div>
+                        <p>
+                            GitHub Actions authenticates to Azure with a
+                            federated identity. The deployment uses an image
+                            digest, verifies the live service and can restore
+                            the previous protected demo revision. The scheduled
+                            probe checks the deployed application independently.
+                        </p>
+                        <pre>
+git clone https://github.com/arshad98333/telecom-ai-gateway.git
 cd telecom-ai-gateway/telecom-mcp
 uv sync --all-extras --frozen --python 3.12
 uv run pytest
-uv run python -m telecom_mcp.evaluations --output ../artifacts/evaluation.json</pre><p><a href="https://github.com/arshad98333/telecom-ai-gateway/blob/development/docs/DEPLOYMENT.md">Deployment runbook</a> · <a href="https://github.com/arshad98333/telecom-ai-gateway/blob/development/docs/BACKUP_RESTORE.md">Backup and restore</a> · <a href="https://github.com/arshad98333/telecom-ai-gateway/actions">CI evidence</a></p><div class="notice"><strong>Current limits</strong><p>The hosted demo runs one replica. Its writes and counters reset on restart. Global demo rate limits can briefly affect all visitors. There is no real finance integration, production availability measurement or built-in LLM. Persistent, multi-replica operation requires the documented production dependencies.</p></div></section>
+uv run python -m telecom_mcp.evaluations --output ../artifacts/evaluation.json</pre
+                        >
+                        <p>
+                            <a
+                                href="https://github.com/arshad98333/telecom-ai-gateway/blob/development/docs/DEPLOYMENT.md"
+                                >Deployment runbook</a
+                            >
+                            ·
+                            <a
+                                href="https://github.com/arshad98333/telecom-ai-gateway/blob/development/docs/BACKUP_RESTORE.md"
+                                >Backup and restore</a
+                            >
+                            ·
+                            <a
+                                href="https://github.com/arshad98333/telecom-ai-gateway/actions"
+                                >CI evidence</a
+                            >
+                        </p>
+                        <div class="notice">
+                            <strong>Current limits</strong>
+                            <p>
+                                The hosted demo runs one replica. Its writes and
+                                counters reset on restart. Global demo rate
+                                limits can briefly affect all visitors. There is
+                                no real finance integration, production
+                                availability measurement or built-in LLM.
+                                Persistent, multi-replica operation requires the
+                                documented production dependencies.
+                            </p>
+                        </div>
+                    </details>
+                </section>
 
-<section id="glossary"><span class="eyebrow">Keep this handy</span><h2>A small glossary</h2><dl class="lifecycle"><dt>Agent</dt><dd>Software that uses a model to decide which actions to take toward a goal.</dd><dt>MCP</dt><dd>A shared format for discovering and calling tools from an AI application.</dd><dt>Tool</dt><dd>A named operation with defined inputs and outputs, such as checking an invoice.</dd><dt>Token / scope</dt><dd>An access pass, and the list of actions that pass allows.</dd><dt>Idempotency</dt><dd>Repeating the same request returns the same outcome instead of creating another ticket.</dd><dt>Outbox</dt><dd>An event record saved in the same transaction as a business change, ready for later delivery.</dd><dt>Evaluation</dt><dd>A repeatable scenario that compares an actual outcome with an expected one.</dd></dl></section>
-<footer>Built by Arshad · Telecom AI Gateway · Documentation reflects the synthetic demo and repository integration paths.</footer>
-</main></div></body></html>
+                <section id="glossary">
+                    <span class="eyebrow">Keep this handy</span>
+                    <h2>A small glossary</h2>
+                    <details>
+                        <summary>Look up a term</summary>
+                        <dl class="lifecycle">
+                            <dt>Agent</dt>
+                            <dd>
+                                Software that uses a model to decide which
+                                actions to take toward a goal.
+                            </dd>
+                            <dt>MCP</dt>
+                            <dd>
+                                A shared format for discovering and calling
+                                tools from an AI application.
+                            </dd>
+                            <dt>Tool</dt>
+                            <dd>
+                                A named operation with defined inputs and
+                                outputs, such as checking an invoice.
+                            </dd>
+                            <dt>Token / scope</dt>
+                            <dd>
+                                An access pass, and the list of actions that
+                                pass allows.
+                            </dd>
+                            <dt>Idempotency</dt>
+                            <dd>
+                                Repeating the same request returns the same
+                                outcome instead of creating another ticket.
+                            </dd>
+                            <dt>Outbox</dt>
+                            <dd>
+                                An event record saved in the same transaction as
+                                a business change, ready for later delivery.
+                            </dd>
+                            <dt>Evaluation</dt>
+                            <dd>
+                                A repeatable scenario that compares an actual
+                                outcome with an expected one.
+                            </dd>
+                        </dl>
+                    </details>
+                </section>
+                <footer>
+                    Built by Arshad · Telecom AI Gateway · Documentation
+                    reflects the synthetic demo and repository integration
+                    paths.
+                </footer>
+            </main>
+        </div>
+    </body>
+</html>
