@@ -11,10 +11,14 @@ from tests.fakes import SequentialIds
 
 async def test_telecom_evaluations_pass_with_evidence() -> None:
     report = await evaluate()
-    assert report["passed"] == report["total"] == 12
+    assert report["passed"] == report["total"] == 39
     assert report["tool_coverage"] == 8
     assert report["domains"]["privacy"]["passed"] == 2
     assert report["p95_ms"] >= 0
+    assert len(report["dimensions"]) == 6
+    assert report["dimensions"]["journeys"]["passed"] == 2
+    assert report["model_evaluation"]["tool_selection_accuracy"] is None
+    assert sum(d["total"] for d in report["dimensions"].values()) == report["total"]
 
 
 async def test_demo_requires_identity_and_exposes_only_synthetic_summary() -> None:
@@ -31,6 +35,12 @@ async def test_demo_requires_identity_and_exposes_only_synthetic_summary() -> No
     ):
         assert (await client.get("/")).status_code == 200
         assert (await client.get("/demo.js")).status_code == 200
+        for path in ["/docs", "/docs/"]:
+            docs = await client.get(path)
+            assert docs.status_code == 200
+            assert "One gateway. Two backend modes." in docs.text
+            assert "frame-ancestors 'none'" in docs.headers["content-security-policy"]
+        assert (await client.get("/docs.css")).headers["content-type"].startswith("text/css")
         for header in [{}, {"Authorization": "Bearer x.y.z"}]:
             assert (await client.post("/mcp/", headers=header, json={})).status_code == 401
             assert (await client.get("/metrics", headers=header)).status_code == 401
@@ -44,10 +54,15 @@ async def test_demo_requires_identity_and_exposes_only_synthetic_summary() -> No
         )
         assert len(result.json()["result"]["tools"]) == 8
         assert (await client.get("/kpi", headers=headers)).status_code == 403
+        recorded = (await client.get("/demo/model-evaluation")).json()
+        assert recorded["status"] == "completed"
+        assert recorded["model"] == "gpt-5.4-mini"
+        assert recorded["selection"]["total"] == len(recorded["results"])
+        assert recorded["multi_step"] == {"passed": 2, "total": 2}
         summary = (await client.get("/demo/kpis")).json()
         assert summary["data"] == "synthetic" and summary["success_rate"] is None
         report = (await client.post("/demo/evaluations")).json()
-        assert report["passed"] == 12
+        assert report["passed"] == 39
         cached = (await client.post("/demo/evaluations")).json()
         assert cached["generated_at"] == report["generated_at"]
 

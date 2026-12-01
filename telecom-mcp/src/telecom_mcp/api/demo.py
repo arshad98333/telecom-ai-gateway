@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import json
 from importlib.resources import files
 from time import monotonic
 from typing import Any
@@ -26,8 +27,9 @@ def demo_routes(application: Application) -> list[Route]:
     report: dict[str, Any] | None = None
     evaluated_at = 0.0
 
-    async def page(_request: Request) -> Response:
-        content = files("telecom_mcp.api").joinpath("static/demo.html").read_text("utf-8")
+    async def page(request: Request) -> Response:
+        filename = "docs.html" if request.url.path.rstrip("/") == "/docs" else "demo.html"
+        content = files("telecom_mcp.api").joinpath(f"static/{filename}").read_text("utf-8")
         return HTMLResponse(
             content,
             headers={
@@ -46,6 +48,18 @@ def demo_routes(application: Application) -> list[Route]:
         return Response(
             content, media_type="text/javascript", headers={"X-Content-Type-Options": "nosniff"}
         )
+
+    async def stylesheet(_request: Request) -> Response:
+        content = files("telecom_mcp.api").joinpath("static/docs.css").read_text("utf-8")
+        return Response(
+            content, media_type="text/css", headers={"X-Content-Type-Options": "nosniff"}
+        )
+
+    async def model_evaluation(_request: Request) -> Response:
+        content = (
+            files("telecom_mcp.api").joinpath("static/model-evaluation.json").read_text("utf-8")
+        )
+        return JSONResponse(json.loads(content), headers={"Cache-Control": "no-cache"})
 
     async def session(_request: Request) -> Response:
         if not limiter.check("demo", "session-issuance").allowed:
@@ -107,6 +121,10 @@ def demo_routes(application: Application) -> list[Route]:
 
     return [
         Route("/", page),
+        Route("/docs", page),
+        Route("/docs/", page),
+        Route("/docs.css", stylesheet),
+        Route("/demo/model-evaluation", model_evaluation),
         Route("/demo.js", script),
         Route("/demo/session", session, methods=["POST"]),
         Route("/demo/evaluations", evaluations, methods=["POST"]),

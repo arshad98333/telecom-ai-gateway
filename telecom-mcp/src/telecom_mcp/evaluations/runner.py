@@ -13,6 +13,11 @@ import jwt
 from telecom_mcp.api.container import build_application
 from telecom_mcp.config.settings import load_settings
 from telecom_mcp.domain.permissions import ROLE_SCOPES, Role
+from telecom_mcp.evaluations.dimensions import (
+    catalogue_evidence,
+    summarize_dimensions,
+    wire_evidence,
+)
 from telecom_mcp.security.audit import MemorySink
 from telecom_mcp.security.identity import ToolRequest
 
@@ -153,14 +158,16 @@ def scenarios() -> list[dict[str, Any]]:
 async def evaluate() -> dict[str, Any]:
     secret = secrets.token_urlsafe(48)
     audience = "telecom-evaluation"
+    settings = load_settings(
+        {
+            "TELECOM_MCP_ENV": "demo",
+            "TELECOM_MCP_LOCAL_VERIFIER_SECRET": secret,
+            "TELECOM_MCP_JWT_AUDIENCE": audience,
+            "TELECOM_MCP_LOG_LEVEL": "ERROR",
+        }
+    )
     app = build_application(
-        load_settings(
-            {
-                "TELECOM_MCP_LOCAL_VERIFIER_SECRET": secret,
-                "TELECOM_MCP_JWT_AUDIENCE": audience,
-                "TELECOM_MCP_LOG_LEVEL": "ERROR",
-            }
-        ),
+        settings,
         audit_sink=MemorySink(),
         configure_logs=False,
     )
@@ -190,6 +197,11 @@ async def evaluate() -> dict[str, Any]:
                 {
                     "id": case["id"],
                     "domain": case["domain"],
+                    "dimension": "security"
+                    if "error" in case or case["id"] == "refund-human-gate"
+                    else "reliability"
+                    if case.get("repeat")
+                    else "selection",
                     "tool": case["tool"],
                     "passed": passed,
                     "latency_ms": round(elapsed_ms, 3),
@@ -201,13 +213,16 @@ async def evaluate() -> dict[str, Any]:
             )
     finally:
         await app.aclose()
-    latencies = sorted(r["latency_ms"] for r in results)
+    results.extend(catalogue_evidence())
+    wire_app = build_application(settings, audit_sink=MemorySink(), configure_logs=False)
+    results.extend(await wire_evidence(wire_app, token))
+    latencies = sorted(r["latency_ms"] for r in results if r["latency_ms"] > 0)
     passed = sum(r["passed"] for r in results)
     return {
-        "suite": "telecom-tool-contract-v1",
+        "suite": "telecom-mcp-evaluation-v2",
         "generated_at": datetime.now(UTC).isoformat(),
         "data": "synthetic",
-        "scope": "MCP authorization, guardrails, tools and fake backend",
+        "scope": "Six evaluation dimensions across MCP HTTP, tools and synthetic telecom journeys",
         "limitations": (
             "Deterministic contract evaluation. No LLM judge, production traffic, "
             "CSAT or real refunds."
@@ -215,8 +230,17 @@ async def evaluate() -> dict[str, Any]:
         "passed": passed,
         "total": len(results),
         "pass_rate": passed / len(results),
-        "tool_coverage": len({r["tool"] for r in results}),
+        "tool_coverage": len({r["tool"] for r in results if r["tool"] != "—"}),
         "p95_ms": latencies[math.ceil(0.95 * len(latencies)) - 1],
+        "timed_scenarios": len(latencies),
+        "dimensions": summarize_dimensions(results),
+        "model_evaluation": {
+            "status": "not_run",
+            "tool_selection_accuracy": None,
+            "argument_accuracy": None,
+            "task_completion_rate": None,
+            "reason": "Hosted evaluation invokes no language model.",
+        },
         "domains": {
             domain: {
                 "passed": sum(r["passed"] for r in results if r["domain"] == domain),
