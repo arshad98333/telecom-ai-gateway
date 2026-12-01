@@ -33,20 +33,22 @@ MongoDB replica set  or  in-memory / fixtures
 
 | | |
 |--|--|
-| Health | https://telecom-mcp-staging.calmfield-7654c7b3.uaenorth.azurecontainerapps.io/healthz |
-| Ready | https://telecom-mcp-staging.calmfield-7654c7b3.uaenorth.azurecontainerapps.io/readyz |
-| MCP | https://telecom-mcp-staging.calmfield-7654c7b3.uaenorth.azurecontainerapps.io/mcp/ |
+| Health | https://mcp.arshadify.online/healthz |
+| Ready | https://mcp.arshadify.online/readyz |
+| MCP | https://mcp.arshadify.online/mcp/ |
 
-[Open the telecom agent tool lab](https://telecom-mcp-staging.calmfield-7654c7b3.uaenorth.azurecontainerapps.io/).
+[Open the telecom agent tool lab](https://mcp.arshadify.online/) · [Plain-language docs and architecture diagrams](https://mcp.arshadify.online/docs).
 Start a ten-minute synthetic customer session, run telecom scenarios, replay a write,
-and run the 12-case evaluation scorecard. No real customer data or money is involved.
+and run the 39-check evaluation scorecard across six quality dimensions. No real customer data or money is involved.
 The MCP endpoint requires a bearer token; the page issues a limited demo identity.
 
 The scorecard covers billing accuracy, service and order lookup, network incidents,
 ticket creation, callbacks, refund handoff, account isolation, forged tokens, amount
 ceilings, and duplicate suppression. It reports pass rate, eight-tool coverage,
 latency, and expected/actual evidence. Live KPIs count tool outcomes and human
-approval handoffs. [Metric definitions and limitations](docs/EVALUATIONS.md).
+approval handoffs. A separate recorded Azure OpenAI agent run reports 11/12 exact tool plans,
+10/10 argument checks and 2/2 multi-step journeys, with actual call evidence and limitations.
+[Metric definitions and limitations](docs/EVALUATIONS.md).
 
 This is the tool and control layer for agentic AI. An external MCP agent can connect
 using [the Cursor template](mcp/cursor-mcp.staging.json); bring your own model.

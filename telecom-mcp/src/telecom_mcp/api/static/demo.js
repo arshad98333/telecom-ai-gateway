@@ -66,6 +66,14 @@ $("evaluate").addEventListener("click", async () => {
   try {
     const report = await jsonFetch("/demo/evaluations", {method: "POST"});
     $("eval-summary").textContent = `${report.passed}/${report.total} passed · ${report.tool_coverage}/8 tools · p95 ${report.p95_ms.toFixed(1)} ms`;
+    $("dimensions").replaceChildren();
+    for (const score of Object.values(report.dimensions)) {
+      const card = document.createElement("article"); card.className = "dimension";
+      const heading = document.createElement("h3"); heading.textContent = score.label;
+      const value = document.createElement("strong"); value.textContent = `${score.passed} / ${score.total} checks passed`;
+      const scope = document.createElement("p"); scope.textContent = score.scope;
+      card.append(heading, value, scope); $("dimensions").append(card);
+    }
     $("domains").replaceChildren();
     for (const [domain, score] of Object.entries(report.domains)) {
       const row = document.createElement("tr");
@@ -75,8 +83,26 @@ $("evaluate").addEventListener("click", async () => {
       row.append(name, value); $("domains").append(row);
     }
     $("evidence").textContent = JSON.stringify(report.results, null, 2);
-    $("eval-meta").textContent = `${report.suite} · ${new Date(report.generated_at).toLocaleString()} · nearest-rank p95 of 12 scenarios · results cached for 60 seconds`;
+    $("eval-meta").textContent = `${report.suite} · ${new Date(report.generated_at).toLocaleString()} · nearest-rank p95 of ${report.timed_scenarios} timed scenarios · results cached for 60 seconds`;
   } catch (error) { $("eval-summary").textContent = error.message; }
   finally { $("evaluate").disabled = false; }
 });
 void refresh();
+
+async function loadModelEvidence() {
+  try {
+    const report = await jsonFetch("/demo/model-evaluation");
+    const cards = [["Exact tool plan", report.selection], ["Argument checks", report.arguments], ["Multi-step completion", report.multi_step], ["Task outcomes", {passed: report.results.filter(r => r.task_completed).length, total: report.total}]];
+    for (const [label, score] of cards) {
+      const card = document.createElement("div"); card.className = "stat";
+      const title = document.createElement("small"); title.textContent = label;
+      const value = document.createElement("strong"); value.textContent = `${score.passed}/${score.total}`;
+      card.append(title, value); $("model-metrics").append(card);
+    }
+    $("model-meta").textContent = `${report.provider} · ${report.model} · ${new Date(report.generated_at).toLocaleString()} · ${report.dataset_version} · ${report.trials_per_case} trial per prompt · ${report.tokens.prompt_tokens.toLocaleString()} input / ${report.tokens.completion_tokens.toLocaleString()} output tokens`;
+    $("model-limits").textContent = report.limitations;
+    $("model-evidence").textContent = JSON.stringify(report, null, 2);
+    $("model-score").textContent = "Model metrics are recorded separately below. This button runs deterministic checks without calling a model.";
+  } catch { $("model-meta").textContent = "Recorded model evidence is unavailable. No score is assumed."; }
+}
+void loadModelEvidence();

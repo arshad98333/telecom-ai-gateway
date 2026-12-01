@@ -100,3 +100,31 @@ python scripts/verify_deployment.py https://<gateway-fqdn>
 Use `--demo` for the portfolio. A legacy unauthenticated revision fails this probe;
 restoring availability to it is not a completed security remediation. Keep the previous
 images and revisions until the release has been verified.
+
+## Portfolio custom domain
+
+The public demo is served at `https://mcp.arshadify.online`, with documentation at
+`/docs` and streamable MCP HTTP at `/mcp/`. The original Container Apps hostname
+remains usable. Hostinger DNS contains only these additional records:
+
+- `mcp` CNAME → `telecom-mcp-staging.calmfield-7654c7b3.uaenorth.azurecontainerapps.io`
+- `asuid.mcp` TXT → the app's `properties.customDomainVerificationId` from Azure
+
+Both use a 300-second TTL. Azure Container Apps manages the certificate. Keep the
+CNAME pointed directly at the app for managed-certificate validation and renewal.
+The binding belongs to the app ingress, so image revision changes preserve it.
+Use the custom origin for the GitHub `demo` environment's `APPLICATION_URL` so
+post-deployment and scheduled probes exercise DNS, TLS and application behavior.
+
+Recreate only if moving to a new app/environment:
+
+```sh
+az containerapp hostname add -n telecom-mcp-staging -g rg-telecom-staging \
+  --hostname mcp.arshadify.online
+az containerapp hostname bind -n telecom-mcp-staging -g rg-telecom-staging \
+  --hostname mcp.arshadify.online --environment telecom-mcp-staging-env \
+  --validation-method CNAME
+```
+
+Verify certificate issuance/binding before switching probes. Never delete unrelated
+DNS records or change apex, email or other subdomain records for this deployment.
